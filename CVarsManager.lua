@@ -137,6 +137,10 @@ local function UpdateHitTestAndStackingOfAllPlates()
   Addon.UpdateHitTestAndStackingOfAllPlates()
 end
 
+local function UpdateTransparencySettings()
+  Addon.Transparency.UpdateSettings()
+end
+
 local CVAR_UPDATE_HANDLERS = {
   -- Hit-test and stacking bounds depend on Blizzard's plate layout (Nameplate.lua, AnchorToBlizzardHitTestArea):
   -- "only name" mode switches live (no reload), nameplateStyle decides whether the name is inside or
@@ -145,6 +149,12 @@ local CVAR_UPDATE_HANDLERS = {
   nameplateShowOnlyNameForFriendlyPlayerUnits = UpdateHitTestAndStackingOfAllPlates,
   nameplateStyle = UpdateHitTestAndStackingOfAllPlates,
   nameplateSize = UpdateHitTestAndStackingOfAllPlates,
+  -- Occlusion detection caches the result of checking these CVars (Transparency.lua)
+  nameplateMinAlpha = UpdateTransparencySettings,
+  nameplateMaxAlpha = UpdateTransparencySettings,
+  nameplateOccludedAlphaMult = UpdateTransparencySettings,
+  nameplateSelectedAlpha = UpdateTransparencySettings,
+  nameplateNotSelectedAlpha = UpdateTransparencySettings,
 }
 
 local function SetConsoleVariable(cvar, value)
@@ -326,6 +336,9 @@ end
 
 function CVars.RegisterCVarHook()
   Addon.EventService.Subscribe(CVars, "CVAR_UPDATE", CVarUpdateHook)
+  -- After a client start, CVars still have their default values at ADDON_LOADED (verified in-game), so settings
+  -- derived from them in OnInitialize must be read again once the saved values are loaded
+  Addon.EventService.Subscribe(CVars, "VARIABLES_LOADED", UpdateTransparencySettings)
 
   -- Tracking of CVars based on code from AdvancedInterfaceOptions
   --hooksecurefunc("SetCVar", SetCVarHook) -- /script SetCVar(cvar, value)

@@ -104,6 +104,7 @@ local WOW_EVENTS = {
   UPDATE_MOUSEOVER_UNIT = true,
   UPDATE_SHAPESHIFT_FORM = true,  
   UPDATE_UI_WIDGET = true, -- Added in 8.0.1 / 1.13.2
+  VARIABLES_LOADED = true,
 }
 
 function Addon:ExpansionSupportsEvent(event, register_for_current_expansion)
