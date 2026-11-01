@@ -33,6 +33,19 @@ local INTERRUPT_BORDER_BACKDROP = {
 -- Local variables
 ---------------------------------------------------------------------------------------------------
 
+-- Shared by the cast time bindings of all castbars. The remaining time can be secret, so it cannot be checked in Lua.
+-- Some channels have a duration of days as they do not really end, so long durations are shown in hours or days.
+local CastTimeFormatter
+if Addon.HAS_MIDNIGHT_API then
+  local rounding_up = _G.Enum.NumericRuleFormatRounding.Up
+  CastTimeFormatter = _G.C_StringUtil.CreateNumericRuleFormatter()
+  CastTimeFormatter:SetBreakpoints({
+    { threshold = 0, format = "%.1f" },
+    { threshold = 3600, format = "%dh", components = { { div = 3600, step = 1, rounding = rounding_up } } },
+    { threshold = 86400, format = "%dd", components = { { div = 86400, step = 1, rounding = rounding_up } } },
+  })
+end
+
 ---------------------------------------------------------------------------------------------------
 -- Element code
 ---------------------------------------------------------------------------------------------------
@@ -82,12 +95,13 @@ end
 local function OnUpdateMidnight(self, elapsed)
   if self.IsCasting or self.IsChanneling then
     self:SetValue(self.Duration:GetRemainingDuration())
-    self.CastTime:SetText(string_format("%.1f", self.Duration:GetRemainingDuration()))
     self.Spark:SetPoint("CENTER", self:GetStatusBarTexture(), "RIGHT")
   elseif self.PostCastHoldTime > 0 then
+    self.CastTimeBinding:Disable()
     self.CastTime:SetText("")
     self.PostCastHoldTime = self.PostCastHoldTime - elapsed
   else
+    self.CastTimeBinding:Disable()
     self:GetParent().unit.IsInterrupted = false
     self:Hide()
   end
@@ -284,6 +298,13 @@ function Element.PlateCreated(tp_frame)
   castbar.CastTime:SetTextColor(1, 1, 1, 1)
   castbar.CastTime:SetAllPoints(castbar)
   castbar.CastTime:SetJustifyH("RIGHT")
+
+  if Addon.HAS_MIDNIGHT_API then
+    castbar.CastTimeBinding = _G.C_DurationUtil.CreateDurationTextBinding()
+    castbar.CastTimeBinding:SetFormatter(CastTimeFormatter)
+    castbar.CastTimeBinding:SetFontString(castbar.CastTime)
+    castbar.CastTimeBinding:Disable()
+  end
 
   castbar.CastTarget = castbar:CreateFontString(nil, "ARTWORK", "GameFontNormal")
 

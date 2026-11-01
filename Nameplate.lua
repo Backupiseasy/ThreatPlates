@@ -710,6 +710,9 @@ local function OnStartCasting(tp_frame, unitid, cast_guid, event_spell_id, castb
       castbar.Duration = UnitCastingDuration(unitid)
       castbar:SetTimerDuration(castbar.Duration, CastbarInterpolation, CastbarCastingDirection)
     end
+
+    castbar.CastTimeBinding:SetDuration(castbar.Duration)
+    castbar.CastTimeBinding:Enable()
   else
     local target_unitid = unit.unitid .. "target"
     -- There are situations when UnitName returns nil (OnHealthUpdate, hypothesis: health update when the unit died tiggers this, but then there is no target any more)

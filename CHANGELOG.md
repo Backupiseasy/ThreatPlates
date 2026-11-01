@@ -6,3 +6,4 @@
 * Fixed a bug where nameplates did not update their style when a unit's classification (e.g., elite or rare) changed.
 * Added an option for the size of Blizzard's nameplates to the clickable area settings, as it limits the clickable area of nameplates.
 * Changed the clickable area of nameplates to scale with them (e.g., for the target).
+* Changed the cast time on the castbar to be shown in hours or days for long channels on WoW Midnight and WoW Forever.
