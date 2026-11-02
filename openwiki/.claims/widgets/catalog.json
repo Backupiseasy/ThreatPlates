@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ec1f80e8e68d9f40d506d0f0d09e1726980b87a293a88c68df49d68f62020e4e",
+  "pageVersion": "sha256:9a6733800a3c874e885ce49b11acfff29cdfe9266f3c6a0099d90dc7b5a8b0bc",
   "claims": [
     {
       "id": "claim_aaf357828e774b639f4dd366be4abff6",
@@ -83,7 +83,7 @@
       "statement": "The Threat widget is enabled by threat art or threat percentage options, shown for non-player units outside headline view, and updated on UNIT_THREAT_LIST_UPDATE, TargetMarkerUpdate and GROUP_ROSTER_UPDATE.",
       "evidence": [
         {
-          "resource": "repo://Widgets/ThreatWidget.lua#L350-L406",
+          "resource": "repo://Widgets/ThreatWidget.lua#L352-L408",
           "version": "repo-lines-v1:sha256:eadd7830ddfd03dc82a1953cad571322d5a6581df9341346d4f7ede2e56c0980:eyJzZWxlY3RlZExpbmVDb3VudCI6NTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjljNGZkYzkxYTMxNzg5YjdhZWUyYzJhYTEzZGI3ODcwZDczNTUxM2QxNDgzZTgzZWY2NDQ1NDBmN2Q2N2ZlNzAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhYjYzMWRiMTAwYTRlN2VjNzg3NWFmMjliNzdmZTM0MDBlMmE0OWVhMzc2MWE5MGY1Y2E2NGFhOGVlNTM3ZTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjEyYTE1OTNiNDk1OGRhZDMwNWEwYjM0ZDUwY2ZiN2U4ODcwZTYxNzM0ZDQ1ODAyYzYzMjA5MDZkODdhYWY3ZWIifQ"
         },
         {
@@ -97,11 +97,11 @@
       "statement": "ComboPoints subscribes to ACTIVE_TALENT_GROUP_CHANGED and TRAIT_CONFIG_UPDATED inside IsEnabled, is disabled when the current spec has no supported power type, and keeps these subscriptions in OnDisable while the widget is configured on.",
       "evidence": [
         {
-          "resource": "repo://Widgets/ComboPointsWidget.lua#L1022-L1045",
+          "resource": "repo://Widgets/ComboPointsWidget.lua#L1039-L1062",
           "version": "repo-lines-v1:sha256:dfe8fdf2e0e17a8a3ab7b8072e1b8113937d44600c02e482d12761060acb8cfe:eyJzZWxlY3RlZExpbmVDb3VudCI6MjQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM5ZjI1Y2RmMjU5YmNjOTFkNDBmZGYzYzk4NjhjZmEyYzRhMGViYjkxOTFlZmU0MDYxYjFlZThkMmVhNTA5ODAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJkYTE1OWViZTEwOWM2NGViNWY1MjI0YjhiM2JlZTc3ODgxOWU5NDg2ZDVjNjcxNjQ2MDEzNmI4OWQxNmZiMGMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjQ4MDQ2MzgzZTE0YWI1ZTg1ZDE1MWJjMTRlNzZkYzVkMzE4ZTJlNDVjMDBkYjU5OWZlMTk5MTdkZDJjYWViOWQifQ"
         },
         {
-          "resource": "repo://Widgets/ComboPointsWidget.lua#L962-L983",
+          "resource": "repo://Widgets/ComboPointsWidget.lua#L979-L1000",
           "version": "repo-lines-v1:sha256:b7977d78910889c0b3fd79a3b312380931482660e52d0642eb5dfdb5e12e59e4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlN2Q4ZDk1NDI5YTNiYzhiYmNhYWIyYzgyOTQzZDEwMmFiNzk0MjE0ZTAwMzAyNThiYmYwNWE1NmFhM2NkZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhNzVjM2M2MjY0MTQ1Nzg3YWQ0ODkxMzFmYzFiYzViMTkwODEwNmMwYjFlNWFhM2Y4NzhhODE1MzI5YTdmZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjgwYmEwZWIxMDQ2Yzg1MzI3ZTI4YzY0NzhmMjc4MDFiNTMxY2E5NTk3ZWEyYmRhZTBiNTA5NmRkYWY2ZDI4NTcifQ"
         }
       ]
@@ -111,7 +111,7 @@
       "statement": "The widget SubscribeEvent wrapper takes a handler function as its third parameter, so ComboPoints passes an expansion flag where a function is expected.",
       "evidence": [
         {
-          "resource": "repo://Widgets/ComboPointsWidget.lua#L975-L976",
+          "resource": "repo://Widgets/ComboPointsWidget.lua#L992-L993",
           "version": "repo-lines-v1:sha256:3faa674febf3faf70b04c63aec4d714a6024b574852d065418bbf44e4a99ebc8:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYzUzZTE5ZmFmNzM1YzllODU5ODhhNWFlNDExMTBjNjFiMzVlMjJmYWY2MGFjMzZjNDVjMTYyZWU4ZWYyMTRmMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZjRiZGU1OTk3MzYzNGVhMGM4NjU0MTg0NjljNDAzNzIyMThiOTM0MjY5NDU4YjIyM2Y4Yjk0ZjEwNzk2MTQzYiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNDdlZmZhM2U5MGVmYmRmM2FhN2JhOWY0M2NjOGMyMWYwMDVmYjhhYmFkZjRjYTEyMGZiN2Y5MWNmOGE5NzZhMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMGVkYTViNjg2ZmM4ZTFkNWZiY2I2ZmM2MzkzYzRhY2NkODNkYTEyYTg0NTE3NzdhOTI1OWVhODFiZWU0YWYxMCJ9"
         },
         {
@@ -122,15 +122,19 @@
     },
     {
       "id": "claim_17cdaa03f00743cfb9b33ad9451a1d7f",
-      "statement": "The Resource widget skips a secret max power value and updates from target unit power events.",
+      "statement": "The Resource widget does not check a secret max power value in Lua but passes it to SetAlpha when the target is added, and updates from target unit power events.",
       "evidence": [
         {
-          "resource": "repo://Widgets/ResourceWidget.lua#L107-L139",
-          "version": "repo-lines-v1:sha256:841ecdb677a97f3b6e747d4039bf480de1cfe967c9b4cffa929ec05a02c2a016:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNjMTNiODY1MTNlMTkyMTQ2ZjMxZDllNGRlZjVmNjMzN2ZlNGQ5MzgzYTc4NWQwZDFiYjg1MWU0NDI0ZTlhMmEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY3MDI2MDk0MTVlOTRiOTJiZmVlZTMzNzQ1ZjU3YTE0NzEyZTY4NWVkZjQyMTgyZWI4MDRkNTMwZTdhODEwODMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmNjk3ZWE2Zjc4NWEyNjBhMWFhNzZiODRjMGEzMjlkMjExNjk1ODEyY2FjM2I5N2M4OGFhNWI1OGI1MDNlY2QifQ"
+          "resource": "repo://Widgets/ResourceWidget.lua#L107-L141",
+          "version": "repo-lines-v1:sha256:8493927594c7ac0ee89f74d2d967d4295787a2147bd6331c4bc86117cd5355ed:eyJzZWxlY3RlZExpbmVDb3VudCI6MzUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAzMjFkNDM4NmQ2NWM4MzgyODRmNTA5MmU5YThjODY3ZDJjNGRlNWIwOTcxOTk4ZWJjZGIzOTQ4Mzk2MzlmZmYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjMWJkMzA1NTIyMjVmYjNkNzQ2YTczYWE5ZjViOGI4M2UxMmNlMjA1NTBkMmVhMWIwNmNlZGY5YjVhZmJjMTMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjcyYmY2OGE5YTM1NTRjYWEwZTUxMjBlMjY4N2M1ZTIwMGI4Nzc3MjZiMmFjNDlhNWY1MWMzNDI0NDM4NmFhYWUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImZiMWE3MGVlOTk0OWQ2OWU5ZDhjODBjMWQxYTFkN2UwMzY5OTdjMDYyYzAwZGUzYWE2YzUzNjRhOGY3OTY4NzMifQ"
         },
         {
           "resource": "repo://Widgets/ResourceWidget.lua#L216-L220",
           "version": "repo-lines-v1:sha256:845d760a4ea7ac562ee33899705e7d12564c741983268a403dbe560e064637e6:eyJzZWxlY3RlZExpbmVDb3VudCI6NSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTMyNjE3Mzc1YTBkZTYzN2IwYWY2MGJlMDU0MDZjNTU2ODZlNjQwZWZjMTExMzgxMjMxMjM0MWM1YTkwNThjNiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgzMzJmZTY2N2JjNTFhYzRhNTFiYTBlZmU3MzQ0NDFjOTBkZWY1NWM2MGEyNmQ3ZGIyNzVlY2JiY2Y0MmYxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMTdhYjhiMDA1OTZhOTM5ZmRlMTI5NDc1YjUyZGYzNmM3ZDE4YmU0YmJlOWYyNzBkNDUyNGQyYTQyZTNiMDdmYyIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMDdjMjhlZThkM2ZiODA5ZWEwM2U5OWQ1OGY2NTA2YzUwNmY2MGYyMGZjY2EwZWVkNzIxZjAyOWVmM2M0NzlkYyJ9"
+        },
+        {
+          "resource": "repo://Widgets/ResourceWidget.lua#L289-L294",
+          "version": "repo-lines-v1:sha256:c533d7b4e80ae42cc4b0a11d4dabc05fe70121c4eba5c8164c1e482081550683:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMjNhZWZmNDBkOTRkN2UxYTliMTkxOGQ4ZGM1ZTI4Y2ZmNDAyNWQ1NzFhYmQzMGY0ODkyMzNhNmY4NTIzZWUyYSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWE2ZTk0OWQzYTc5ODE1YjE2ZWJkMTQ4Y2NjNDJiODllMjQxODUzMWNiYzg5MGQzNTE4ODcyZTQ5ZGY2MGExYSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNGE0NjFjZTRjMjBmYWE0Y2VmN2Y0ZTk2MmQyYjc3MWU5OTEzMmRiM2I2NjYzMjU5YTAyNDBiNjBhMGFhOTNlZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiNThiNDYwOWMxY2E5YTMzMGU2Zjk2Njc3NTc2NDBkZDU0MzMyMDhhMjk3YWY1MmIyNmQ0ZjdhODk5MjAyY2RkYyJ9"
         }
       ]
     },
@@ -195,10 +199,38 @@
           "version": "repo-lines-v1:sha256:baf5534f75ebd0d54f9605b60c070bc298848306253699c5ff0fd16066acf078:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRlN2Q4ZDk1NDI5YTNiYzhiYmNhYWIyYzgyOTQzZDEwMmFiNzk0MjE0ZTAwMzAyNThiYmYwNWE1NmFhM2NkZmQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA5MGZiMWZhMWQxYWIyOGQyMDU4MGI0NmFiM2Y3NDNiY2NlNWYxOGVkZjkxODRjMDJlNjMyN2FmNjk0MGMzNjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjdlM2VlZGY3MDEyMzFlYzYyY2E3NTQ5MzJkZjZmNDk5ZDE1YjEyODk1MDIxMTU1NTBiNjNkZTIxNjJiMWU3NGIifQ"
         }
       ]
+    },
+    {
+      "id": "claim_eef0b04a6cac401ea5670659cf785663",
+      "statement": "The Threat widget shows no text for a saved delta or tank value type on HAS_MIDNIGHT_API, using NoThreatDetails while the setting itself stays unchanged.",
+      "evidence": [
+        {
+          "resource": "repo://Constants.lua#L250-L265",
+          "version": "repo-lines-v1:sha256:94052fbebcddc5d2d1861136e46f3c55dc9ca7695e0e9d9bff33585034fb8b77:eyJzZWxlY3RlZExpbmVDb3VudCI6MTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlZWRkMzI1OTJlNmMwZDAyODJlNjAzMGZkYjM1NmY4ODgxODZiMzdlMTMyMThlMDc0MDk4ZTI2ZThjYTdiZjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6Ijk2NDQ3NmE3NmUzYWNlOGE4MWExMjA5YmNjYmE0NGQzN2U5Njc4MDY1MWM5NTk5NmFmZTY0ZGQ4NmRkMjZhYmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg0NDNhMzY1Y2I3MDkwMDQ1NDU0MDZlMjI1YjEwMmVjNDRmMTlkMjc3NDg0ZDdhMTgwYzlmOGMwZjg0NDQxMWEifQ"
+        },
+        {
+          "resource": "repo://Widgets/ThreatWidget.lua#L326-L329",
+          "version": "repo-lines-v1:sha256:06c80cfb9f894c42747dfe3a2c29361fc6e0cb5462e4ef3b2a76e45ee994371d:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNDEyY2EzNDVjY2Y3NWJmOWMwODA2YmNlNjk1YmU4ZGU4MDhiNzk5ODQyNTFhN2E1NGQyMDJjZjYxMDFkZDQ1MSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiMDFiYTQ3MTljODBiNmZlOTExYjA5MWE3YzA1MTI0YjY0ZWVlY2U5NjRlMDljMDU4ZWY4Zjk4MDVkYWNhNTQ2YiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2E4OTY1MGYwNzMwZDI5YWMzYjFmMWI1MWVjZjc0NGQwNmY1ODI4MGZhMTU0MjJmZWRhNWFiMTI2YjUyNmRlNiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzE1NTA3MTRhMTA1MTY2MmZlNjI4MTk2NWYyNzM3OWQ0MzYwZDQ5OTZlOTEwYzM5NmQwM2IzMWNiOTg5Y2VkMCJ9"
+        },
+        {
+          "resource": "repo://Widgets/ThreatWidget.lua#L424-L426",
+          "version": "repo-lines-v1:sha256:cb13f1acc5f40ae90fbb668f4e5b25407449dfc0ce94b925b036f023ae99a169:eyJzZWxlY3RlZExpbmVDb3VudCI6MywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiYmY1M2M0ODg2ZGQ1OWE0NmFjYmRhNDY0MWVlMDJlYTZmNmQ1YzdmNGM1YjRlMjY4NzQzZDdkMWUyNzJhNDBjMSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYWVhZmVlMTk5YzBmODUxMDc1M2NlOTY2MGNlNmMwMGZkNTVlMzA5NDU0Zjk5MDkxOGM5NjUzNjJkMjQxOWQzZiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNjZkZmY1ZTE5NmNkNDYyMWYwYjE5YjViZmZlYzZmODcxNThlYzZkMWYyOWVmODgxMTE5MWQ4NGFiZWI4Yjk3NiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjEsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzYxZTQ4ZDAzMDhmMjBlMzJkYmE1ZmI1NjMyOGJhZjE4ZDcyZWYwY2NiNDNiODRmNWMyNjJkMmE2YTFmYzZjOCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_8ae0bf6a5f9f461f8f38acbb6128b2bb",
+      "statement": "With a secret Essence regeneration rate, the ComboPoints widget derives the cooldown from the haste-scaled cast time of Return, calibrated with the real rate when available.",
+      "evidence": [
+        {
+          "resource": "repo://Widgets/ComboPointsWidget.lua#L601-L622",
+          "version": "repo-lines-v1:sha256:d89abcd83fe74da5d5ad90a6d9121a52e7275ecd28221d733b6643de7be2113d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5OTZkYjAwNDBlNzhjYTczYjE3NTk2NzRiNjUyMjg1ODgzOGI5YjUwYWZlN2E3OTBlZTRmZDMyMjMxZTVhN2YiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjkwN2E3NzBiOTcxYzI4MDA2OGM3ODgxMGExODZiMGVlNTIyNDFiZDE4ZjU1MTE4N2E0NTAxYTkwNDFmNDFmZDQifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-28T19:58:16.774Z"
+    "at": "2026-11-01T19:07:55.527Z"
   }
 }

@@ -20,8 +20,7 @@ name: Publish localization to CurseForge
 # committed - it only refreshes the runner's local Locales/deDE.lua so `push-translation`
 # recomputes which keys are still MT-marked against the latest CurseForge state. This
 # narrows (does not eliminate) the window where a community translation landing between
-# the local MT step and this run could get overwritten - see Conflicts §6 in the
-# localization-update-process plan.
+# the local MT step and this run could get overwritten.
 
 on:
   push:

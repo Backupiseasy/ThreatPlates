@@ -14,6 +14,8 @@ sources:
     resource: repo://Modules/Font.lua
   - id: openwiki-source-c4e0bc0805b92f228556e185
     resource: repo://Modules/Icon.lua
+  - id: openwiki-source-7dcd90c3fda730b2fc776be4
+    resource: repo://Modules/Localization.lua
   - id: openwiki-source-0db67719773fe4ec9f9b9d56
     resource: repo://Modules/Modules.xml
   - id: openwiki-source-fba3ffd29735bf7da3a29a47
@@ -26,10 +28,10 @@ sources:
     resource: repo://Nameplate.lua
   - id: openwiki-source-3109d6b4b39ada7d983ff1d5
     resource: repo://TidyPlates_ThreatPlates.toc
-generated: { by: "claude-code", at: "2026-10-28T19:52:11.033Z" }
+generated: { by: "claude-code", at: "2026-11-01T19:07:55.527Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-10-28T19:52:11.033Z
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Modules: threat, color, transparency, scaling and helpers
@@ -133,6 +135,9 @@ See [Target, soft target, mouseover and focus](../nameplates/targets-mouseover-f
   (re-setting the text forces a justification update).
 - `SetNamesFonts()` / `ResetNamesFonts()` - override Blizzard's `SystemFont_NamePlate*` fonts for names on
   Blizzard plates; re-applied after one frame and after 0.1 s, because Blizzard resets them asynchronously.
+  These fonts are font families with one font per alphabet, so the backup covers every alphabet's font object,
+  including its shadow. Resetting restores those objects and the text height of Blizzard's visible plates, which
+  Blizzard only sets per font string when a plate is set up.
 
 ## Icon (`Modules/Icon.lua`)
 
@@ -157,8 +162,12 @@ Runtime text helpers (not the translation tables, see [Localization pipeline](..
 
 - default fonts per client locale (`Addon.DEFAULT_FONT`, `Addon.DEFAULT_SMALL_FONT`),
 - the localized totem creature type (`Addon.TotemCreatureType`),
-- `Addon.Truncate` - `AbbreviateNumbers` by default and always on `HAS_MIDNIGHT_API`; otherwise a Western or
-  East Asian (`万`/`億`) formatter,
+- `Addon.Truncate` - set in `UpdateSettings`. With `LocalizedUnitSymbol` East Asian clients (koKR, zhCN, zhTW) use
+  their own unit symbols, all other cases the western style. On `HAS_MIDNIGHT_API` that is `AbbreviateNumbers`, with
+  own breakpoints (`k`, `m`, `b`) for the western style, as `locale = "enUS"` would still show the client's
+  abbreviation texts; it cuts off digits, omits a trailing zero and does not abbreviate negative numbers. Other
+  clients use the Lua formatters `TruncateWestern` and `TruncateEastAsian` (`万`/`億`). Read `Addon.Truncate` at
+  call time, as a value cached at load time misses the setting,
 - `TransliterateCyrillicLetters(text)` - `C_Intl.Transliterate` where that API exists, without inspecting the
   text; otherwise (Classic clients) a Lua table-based transliteration with cache.
 

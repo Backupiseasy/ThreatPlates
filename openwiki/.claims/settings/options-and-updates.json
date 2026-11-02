@@ -1,21 +1,21 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:15504e4fe6245b0eb45ce2d1f76e3c5930853f0de5cd779438f22a41081cb519",
+  "pageVersion": "sha256:5f0b5838cee347e2b45a3ff60fcc346ec7874a76f3aa05a15fb47c832a00feb7",
   "claims": [
     {
       "id": "claim_ec06b3b1c99f49f58a203f6e108af163",
       "statement": "The options table is created lazily on first open, registered under Addon.ADDON_NAME with a default size of 1000 x 640, and uses GetValue/SetValue as default getter and setter.",
       "evidence": [
         {
-          "resource": "repo://Options.lua#L10143-L10156",
+          "resource": "repo://Options.lua#L10163-L10176",
           "version": "repo-lines-v1:sha256:c86ac8951b9b5bc7473bef55fa4a0d881a8edc20ed29c0fc304b935aa7641016:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE2MDk3YjllY2UyYWFkMjZhZGUwODMxN2RmNjFjNDljODgyYTBmMGFjMmNkZDgxZDgzODMwMmZlNzFhMDk1MzEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhODU0ZGIxODY0OThjYmUyYzMzYTUyMmRkYWM2MTdjMjA1NTI0NmM1ZmE1ZjJmNWMzNDBkMTEwNDExNDM2YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImUwY2JhMDYzNzRmNzYyYTM5MzFlOGE0ZmE5OTU5NWM3ODA2NDdjZGQzOWY1OTQ3OTM4YzExMWNmNDlkMmRiMjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIyZjQxZTBlZmNjMWNhMzg5OTlmNjlhZGI3NDJlMWFiNGI3MGNiNDk0MjFkNDczZTczMjI2MGMwMDdiYjI0NTEifQ"
         },
         {
-          "resource": "repo://Options.lua#L11771-L11784",
+          "resource": "repo://Options.lua#L11791-L11804",
           "version": "repo-lines-v1:sha256:64e5686349118d10f92aa8bd9b7fa53c98d3de95cbeef4388b14516c06c937f9:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MjIwNjQyOWQ2ZmQ3ZDE1ZGNhNzBjOGQ4MDk0ZDBmNzhlMzAyMWY3M2EwOTJjZGFlZmM4NTIyMDMyN2I1YjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjIxOTE4N2FkNjM0YTEyODk4ZTc5N2JlOGI4YWQzZGQzMTJmODZjOGJmNDIxMTk4YTVhMDQ4OGU0YzI3YTRmNzgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjljMjI5NzVlMTlhMzkwNTI4YTAxOTk1ZDMyNDg3ZTA0NmZiOGY0MTY0ZjhhZjNlZWI2ZDJmODAzYTA5NmE0MDgifQ"
         },
         {
-          "resource": "repo://Options.lua#L11802-L11808",
+          "resource": "repo://Options.lua#L11822-L11828",
           "version": "repo-lines-v1:sha256:2b1afda4fdcaf24ae081794462345f91c71341a60989479f90dce44efd809836:eyJzZWxlY3RlZExpbmVDb3VudCI6NywiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMThkYWE3OWMwZTBlM2Y3MGM0ZmEzZDBhOWZlZTJhNWEyNzA5MjAwODVmY2QzMjcxOGY4ZTMwM2JhY2Q4ZjQ2ZiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgzMzJmZTY2N2JjNTFhYzRhNTFiYTBlZmU3MzQ0NDFjOTBkZWY1NWM2MGEyNmQ3ZGIyNzVlY2JiY2Y0MmYxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY2ZTBlY2FkM2FiZTY0NTEzZmIwOWNiMDY1NTY1ZDRlN2NlNjEzZjUyN2E5YTU0MTI2YjIxOGNjZTZkZDMwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYTVlNGFjZjkyNzFjNmZhMDkwM2EyZjg1ZjZhNDA1ZjBmZmViODNkM2ExNWIyODM5NzhhMmUyYjM2MjYwYzlmNSJ9"
         }
       ]
@@ -25,7 +25,7 @@
       "statement": "The profiles tab is the AceDBOptions table enhanced with LibDualSpec where available and extended with import/export entries.",
       "evidence": [
         {
-          "resource": "repo://Options.lua#L11702-L11711",
+          "resource": "repo://Options.lua#L11722-L11731",
           "version": "repo-lines-v1:sha256:66c893690d2cda66250c748cdb2743f83c20be284643fbd4411e21a1a53a0aa0:eyJzZWxlY3RlZExpbmVDb3VudCI6MTAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjI3ZWI0ZjViZTM5ODZiMTlkY2VjNjE0NmNkMmU1NzgwM2VjYTE4OGVlODY5OWZjOGY1M2E0YWM4ZDZiMjczNDkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjcyOGQ2ZTg2ZTIxMzkzNzJmZmZjZmYzMDc3NmU0MDEyNGZkOTIzNzY0NTViZjMyY2VkOWFhZmJhNmE3MTdiYzEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjNiMThhMGEzMGViZDE3OGI2ZDJjMTEzNDJlMDM5MWE4M2VlYWNmYTkyZmEzNWM0NzNkZDYxNWE4NzQ1YmRhZjMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjRjYjJkYmY3YjEwYWQ3ODZjZTU5YTA0YWZlM2YxYWM0NjQwZjY3ZmY1NzVmMTNhMDg0NTVkZDA0YTMyMDQxMWMifQ"
         }
       ]
@@ -73,7 +73,7 @@
       "statement": "ForceUpdate is UpdateSettings followed by UpdatePlatesVisible, which re-derives names and re-applies presentation for all plates without re-reading other unit data.",
       "evidence": [
         {
-          "resource": "repo://Nameplate.lua#L1385-L1413",
+          "resource": "repo://Nameplate.lua#L1629-L1657",
           "version": "repo-lines-v1:sha256:1aa4fda76f2faaff97bab9d9a803a8bcca122c21e115f5f44619ac72d8ae02f6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNjNmRiOTA1ODRlMGY4N2I2ZjU0NzRkNDc4YTM1YTQyOGViMjc3ODRiYzYwMDE2OTQ3YTY1ZTBkZGJhOTQ2NWQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlMTViN2Y0YmQ2MmE5NWQ4YWIyOWQ2MzE4ZjFmNDU1YjBlOTg2ODNlZWQ4MTQ5ZWU1Y2VjNDFmZmZiMTA3YjcifQ"
         }
       ]
@@ -91,7 +91,7 @@
           "version": "repo-lines-v1:sha256:08cce0b188e21942f170837cc54271135362f3527e2a2158d8ff4c6aa84e5ae0:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiY2YxYTRhZTYzYzQwYTQ3MmQzOWQxZGNlZTQ5ZTZkYTZmOWNmYzU3MTBlNDNlMGYyOGI4NTlhYTU3MDZkZTAyZSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgzMzJmZTY2N2JjNTFhYzRhNTFiYTBlZmU3MzQ0NDFjOTBkZWY1NWM2MGEyNmQ3ZGIyNzVlY2JiY2Y0MmYxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGNjNjRkZTMwZTI1NDYzMjlhYzcyMjA0NGU3YjhkY2U4M2U3YTYxNWZkZGY4OTI1N2RjYzgzMzI4ZGM2OWY5NSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiY2Q2OTQ0NGI1NTM1M2JhOTdhNWQwZGZmZTAwMTFhOTQ0Mjk2ODdjM2JhYWU2YmQ4ZGEyZGVkNzE2ODY0MGE5OSJ9"
         },
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L226-L247",
+          "resource": "repo://Widgets/WidgetHandler.lua#L228-L249",
           "version": "repo-lines-v1:sha256:264a23350bd8015bc93a0883481adfd9cbbece32e224264ef5ad990b4438c782:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmY2QxNmNlY2QyZDRkZjY1MjExYjhlYzc5OGU0YzEwNmMyMTE5OGYwMWMzZGNjN2FjOWYzOWVmZmMyMjM1OGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhZDc0ZWRjMGY3N2NiNTBjMzQwMTBjYzI3N2NkOTc0OWJjN2YyZDBkNWJiNjQ1YTc0MGI2YWNhZmQyMGQ0ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmOTQ1MzEyYTQyZGFlNDczYzIyNjkzOTk4YjYxYWIyYWI2ZjczZDc4OWU5MTk5YjQ3ZDUyMWY5MjQ0NGIyZjMifQ"
         }
       ]
@@ -101,11 +101,11 @@
       "statement": "ExecuteAfterCombatEnds queues a function during combat lockdown and runs it in PLAYER_REGEN_ENABLED, while ExecuteOnlyOoC refuses with an error in combat.",
       "evidence": [
         {
-          "resource": "repo://Nameplate.lua#L1430-L1449",
+          "resource": "repo://Nameplate.lua#L1667-L1686",
           "version": "repo-lines-v1:sha256:270411efca27fa288d3584cd92ed37247e06a181c2fc363a61b6a664258ee1e6:eyJzZWxlY3RlZExpbmVDb3VudCI6MjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBhOGQyYjM0ZGViNjhiNmExNWEyZjEwZWE0OTY4NDE2N2I5YzhhZDQwNTBjNGRiYTJiZWJiZmI0NGQ5MTMzYWIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0NmM0OGZkMTlkMDFhZjc4YzIwNWYzMGQ1NzZkZjRkZmFmMGY3YzNjZTRlNjhlOTJkMDUxMWY1ODI1OWQzZjQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUwMmQwMzU3ZDE5MDJlZTNhMjQwODNmYTBlYTFjMjRlYTdjM2JlYzFkYzJjOWU0YmI5YjZiNzkwN2E1OTU5MDkifQ"
         },
         {
-          "resource": "repo://Nameplate.lua#L1615-L1622",
+          "resource": "repo://Nameplate.lua#L1852-L1859",
           "version": "repo-lines-v1:sha256:b773d842ea3da68041ad09f8e140460af507ea8156596e2f7cf4bc824fd189f6:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNWE1MmViY2JmYjU2NDRhNjE0YmU5NzgxZjU4ZmQzMTQ3ZjQ0ZDlhZjlkZGRjZTc4MzE5MjgxNGIzMzZjYzZkNCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc5ODExYzVmYmUyNWMzZDRlNWYzZDFmZDM1YWI5ZGE2YmNmOGE2OGM1ZWRmOWQ2YmE5N2Y2ODY4NmMzOTY4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNWNhYTIzYWVkYzYxNTA5YjliZGU3YmFmNTFhZTFmNDRmZjJjMmZmODNlYzY5ZmQ2MmUzMzgwNzI0YTIyYWI0ZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMjhlYjQzOGFlODcxODhkN2M3ZjhlNDJlNDRhZmViNWZkZjlkZGNkMWYxMmQ4ZWE3MmQ2MjZlYzBiNGIzYjVmOCJ9"
         }
       ]
@@ -115,8 +115,8 @@
       "statement": "The /tptp command opens the options without argument and supports help, profile, legacy-custom-styles, toggle-scripting and clickable-area, falling back to debug commands only in development builds.",
       "evidence": [
         {
-          "resource": "repo://Commands.lua#L332-L396",
-          "version": "repo-lines-v1:sha256:e8e915829203520cea5241a4c72d30235793710b75b76a4021137ef0e3a1b55a:eyJzZWxlY3RlZExpbmVDb3VudCI6NjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE5NTc5MjBlYWI0YzQ0ZmY4NWQ2MGFhNWZiY2I1N2I0MTQ2MzJjMjJjYWMyYjg0Yzg0YjczZmNiY2JhYjA2MGMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjM2MWU0OGQwMzA4ZjIwZTMyZGJhNWZiNTYzMjhiYWYxOGQ3MmVmMGNjYjQzYjg0ZjVjMjYyZDJhNmExZmM2YzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjhlMzBkZmZjNmM0NDNjOGRiNjE1NWEyZmZkMjYyNTUzYmQxZTZjY2JkZDdiMDkwNDQ4YTJkMmJkM2JhNzY5MjgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
+          "resource": "repo://Commands.lua#L333-L394",
+          "version": "repo-lines-v1:sha256:89ab0b67f5e0737dcceb0c086bde7fe31e903529511a33e2316fb125c44a4be3:eyJzZWxlY3RlZExpbmVDb3VudCI6NjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjE4NGI0ZGM1NTQwN2Y3ZGM4MWM4YzQ0ZjMxNTliYmExOTJjNjJlZDcwZjE2ZTBhNjY1NjA0N2RmZGNjNDBkNjUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdjMzE2YWY0N2RjY2QxMTNhODJlZDQxZjhiNzhjZTIxNzk5ZDkwYTNlMTQ5MWNkNjNmODhjM2U5OThlMWM1NDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY0Y2FlYzExNjYxODY4ZTY5ZWE0ODYxZDdjMzQwZGI4NWE2YzQ2NjNmNDM3ZjdlYzkxYzgyMGZjOTUxYWNhMzQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJmZWIzNGNhZWUwMzhjMTVmNjUxN2JjNDRmNGUyOGQ2NWQ2N2NhNzE4Y2MxNDA0ZDc3MjI5NjQ2OTJhZDJmZWMifQ"
         },
         {
           "resource": "repo://Commands.lua#L9-L9",
@@ -143,14 +143,24 @@
       "statement": "TidyPlatesThreat:OpenOptionsDialog registers the options table, opens the dialog for Addon.ADDON_NAME and selects the BossMods widget group when requested.",
       "evidence": [
         {
-          "resource": "repo://Options.lua#L11793-L11800",
+          "resource": "repo://Options.lua#L11813-L11820",
           "version": "repo-lines-v1:sha256:b6926a9e199ad82ae59b335164626e8e997b10a42d7139ea753993b44c42f7d9:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZGE2Yzg1NDdjZTE0NGFlZjkyNWNlYzY3OTY5YTFiNjA3NWRkNTZkZTcxZWZmYWM3ODFmYzU5NzAzNDIxZjE0YSIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgzMzJmZTY2N2JjNTFhYzRhNTFiYTBlZmU3MzQ0NDFjOTBkZWY1NWM2MGEyNmQ3ZGIyNzVlY2JiY2Y0MmYxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY2ZTBlY2FkM2FiZTY0NTEzZmIwOWNiMDY1NTY1ZDRlN2NlNjEzZjUyN2E5YTU0MTI2YjIxOGNjZTZkZDMwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiODkwMmU0MTRhNzkwYWIwMDFkODI5OGQ3ODFlNmM0Nzc0N2U0MTk1OWE5ZmUwNzI0ZWZkNmVlNTUyY2FlYmVhMCJ9"
+        }
+      ]
+    },
+    {
+      "id": "claim_d66e5601bdfb49c19c145288bfc48b95",
+      "statement": "Threat value types in the options are toggles writing one setting, so single types can be disabled per client while a saved type stays visible.",
+      "evidence": [
+        {
+          "resource": "repo://Options.lua#L8446-L8462",
+          "version": "repo-lines-v1:sha256:9e5ad5be1136fdfce11ac95ef97813a4e7c3b197c1c73135805920091d5c4d8d:eyJzZWxlY3RlZExpbmVDb3VudCI6MTcsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc2OWZiMjdjYmFiN2YwOTk5ODgwODYyMzk4ZDk4MjZmY2E3MzdmZWJjM2VhM2I3NGJjMjBhM2VlMmZkYzRjYzgiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQxNDM2MGEzZTdjMTBmNTgwNmIyMGEwZjUyZmEzMTAyNzEzMWU2YTExZmNiYjYzYjAxYTE0ZTg5MWY2N2VkMjciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkNzZhMzNmMTIxYzZlYjM3Mjc5YTExYmJjNzIwZjI5MzNiNzcxNzYzZDljOWUxNmU0YTdjYzljZDQ0ZjgwMTYifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-28T19:52:11.033Z"
+    "at": "2026-11-01T19:07:55.527Z"
   }
 }

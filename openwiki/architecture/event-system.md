@@ -5,7 +5,7 @@ description: EventService.lua is the single dispatcher for WoW events and Threat
 tags: [events, eventservice, pubsub, wow-events, internal-events]
 verified:
   - by: openwiki/0.7.2
-    at: 2026-10-28T19:52:11.033Z
+    at: 2026-11-01T19:07:55.527Z
 sources:
   - id: openwiki-source-014010f28568c5a3c3664449
     resource: repo://Addon.lua

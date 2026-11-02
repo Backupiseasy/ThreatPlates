@@ -3,13 +3,13 @@ type: guide
 title: Quickstart
 description: Entry point to the Threat Plates developer wiki - what the addon is, how the code is organized, the five rules to know before changing anything, and a task-to-page routing map.
 tags: [quickstart, overview, navigation]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-28T19:57:48.711Z
 sources:
   - id: openwiki-source-3109d6b4b39ada7d983ff1d5
     resource: repo://TidyPlates_ThreatPlates.toc
 generated: { by: "claude-code", at: "2026-10-28T19:57:48.711Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Quickstart

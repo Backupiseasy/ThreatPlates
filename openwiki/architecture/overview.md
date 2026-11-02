@@ -3,9 +3,6 @@ type: architecture
 title: Architecture overview
 description: How Threat Plates is loaded and initialized - TOC load order, the shared Addon namespace table, AceAddon OnInitialize, and how the core, Modules, Elements, Widgets and Styles divide the work of drawing a nameplate.
 tags: [architecture, load-order, initialization, aceaddon, modules, elements, widgets, styles]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-25T18:59:51.751Z
 sources:
   - id: openwiki-source-014010f28568c5a3c3664449
     resource: repo://Addon.lua
@@ -24,6 +21,9 @@ sources:
   - id: openwiki-source-3109d6b4b39ada7d983ff1d5
     resource: repo://TidyPlates_ThreatPlates.toc
 generated: { by: "claude-code", at: "2026-10-25T18:59:51.751Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Architecture overview

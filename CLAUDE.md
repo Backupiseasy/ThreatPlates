@@ -457,7 +457,7 @@ with `issecretvalue` / `Addon.IsSecretValue` before boolean tests, math, string 
   unlike arithmetic/comparison it does not error at the concatenation step itself. Confirmed live on a client
   with Midnight's API surface: `Nameplate.lua`'s `UNIT_SPELLCAST_INTERRUPTED` handler concatenates a
   potentially-secret resolved name directly (`INTERRUPTED .. " [" .. TransliterateCyrillicLetters(name) .. "]"`,
-  see `Source/Docs/CastbarInterrupts.md`) and passes the result straight into `SetText` without any
+  see `openwiki/nameplates/castbar.md`) and passes the result straight into `SetText` without any
   `issecretvalue` guard — this is the documented, confirmed-working Retail/Midnight code path, not an
   oversight. `Widgets/ClassIconWidget.lua`'s comment on `icon_id` independently confirms the same shape: the
   concatenation itself succeeds, and the error occurs only where the (now-secret) *result* is later used
@@ -650,7 +650,7 @@ open anymore.
 Disproved in-game (Retail 12.1.5, 2026-10-28): `Addon:UNIT_SPELLCAST_INTERRUPTED` returning without calling
 `UNIT_SPELLCAST_STOP` (no interrupter, castbar hidden) does **not** leave `unit.isCasting`/`CastbarID` set - WoW
 fires `UNIT_SPELLCAST_STOP` right after `UNIT_SPELLCAST_INTERRUPTED` (kick, stun and movement), which ends the
-cast. The opposite statement in `Source/Docs/CastbarInterrupts.md` and in the handler's comment was wrong.
+cast. The opposite statement in the handler's comment was wrong.
 
 Fixed on `hotfix/healthbar-style-check-options-dialog` (13.3.4, verified in-game): the script functions of custom
 styles in `Widgets/ScriptWidget.lua` (WoW event scripts never ran, several functions were not called for
@@ -683,7 +683,7 @@ red.
 
 - User-facing text is wrapped as `L["..."]` (`local L = Addon.L`); `Locales/enUS.lua` is generated from a code
   scan, not hand-edited. Full pipeline (CurseForge sync, deDE machine translation):
-  `Source/Docs/LocalizationUpdateProcess.md` and `Source/mt_translate_prompt.md`.
+  `openwiki/workflows/localization.md` and `Source/mt_translate_prompt.md`.
 - **Never edit `Locales/*.lua` by hand** when adding, changing or removing an `L["..."]` text - neither
   `enUS.lua` nor the translations. `.github/workflows/sync_localization_translations.yml` (push to `main` or
   `release/*`, every Monday, or run manually) regenerates `enUS.lua` from the code scan

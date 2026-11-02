@@ -3,15 +3,15 @@ type: subsystem
 title: Widget framework
 description: How Widgets/WidgetHandler.lua registers, enables, disables and drives widgets - widget kinds (per plate, target-only, focus-only), required and optional callbacks, per-plate widget frames, settings updates and their cost, and event subscription rules.
 tags: [widgets, widgethandler, lifecycle, events, settings]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-25T18:59:51.751Z
 sources:
   - id: openwiki-source-cfe0b084e5798ad70d26514c
     resource: repo://Commands.lua
   - id: openwiki-source-6794fbfa2ece0a99802c941d
     resource: repo://Widgets/WidgetHandler.lua
 generated: { by: "claude-code", at: "2026-10-25T18:59:51.751Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Widget framework

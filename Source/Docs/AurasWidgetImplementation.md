@@ -4,172 +4,13 @@
 clients only — the non-Midnight/Classic widget, `Widgets/AurasWidget.lua`, uses the older
 `AuraUtil.ForEachAura`/`C_UnitAuras` pull-based scanning and is out of scope here)
 
-This page documents **how** the widget is built — which Blizzard API implements which piece of
-behavior, and the API quirks/limitations relevant to it. For **what each Options toggle does**
+This page documents the Blizzard API quirks relevant to this widget and what is not feasible on
+`AuraContainer`. How the widget is built (why `AuraContainer`, API surface, code map, the filter group
+algorithm and the `Get*GroupConfigs` functions, formerly §1 to §5 of this page) is described in
+[`openwiki/widgets/auras.md`](../../openwiki/widgets/auras.md). For **what each Options toggle does**
 (user-facing filter behavior, combination tables), see
-[`AurasFilterCriteria.md`](AurasFilterCriteria.md) instead — the two pages are deliberately
-non-overlapping.
-
----
-
-## 1. Why `AuraContainer`/`AuraButton`
-
-Aura data can be a *secret value* on Midnight and is not readable by addon-side Lua code
-(`C_UnitAuras.GetUnitAuras`/`GetAuraSlots` can throw or return empty for nameplate unit tokens). The
-`AuraContainer`/`AuraButton` intrinsic frame types sidestep this entirely: Blizzard's engine owns
-aura fetching, filtering, and updating internally once an addon calls `container:SetUnit(unitToken)`
-— no addon-side Lua access to aura data is needed at all. `SecureAuraHeaderTemplate` has been removed
-from Mainline in favor of this; it's Blizzard's intended direction, not an optional extra.
-
-This is the widget's only aura display path — there is no addon-side scanning fallback.
-`HasAuraContainers` (feature-detected via
-`C_XMLUtil.GetTemplateInfo("CustomAuraContainerTemplate")`, since there's no dedicated
-expansion-level flag for this) is kept only as a defensive guard.
-
----
-
-## 2. Core API surface used — Layout & Appearance
-
-Filter-composition API (`AddAuraGroup`'s `filterString`, `candidateFilters`,
-`SetAuraGroupFilterString`/`CandidateFilters`, `SetUnit`, `SetEnabled`) is covered by §3/§4 and
-`AurasFilterCriteria.md` instead — this table only covers what shapes how auras are laid out and how
-each icon looks.
-
-| API |
-| --- |
-| **`container:SetAuraGroupLayout(groupKey, { elementWidth, elementHeight, elementSpacing, lineSpacing })`**<br>Per-group flow-layout sizing/spacing hints. |
-| **`container:SetFlowLayoutAnchorPoint/GrowthDirection/MaximumLineSize(...)`**<br>Container-wide grid layout: anchor corner, growth direction, wrap width. |
-| **`container:SetAuraGroupMaxFrameCount(groupKey, n)`**<br>Caps how many auras a group displays; `0` disables the group entirely. |
-| **`options.initializeFrame`** (passed to `AddAuraGroup`)<br>Callback that configures each `AuraButton` **once**, the first time Blizzard's internal frame pool creates it — not on reuse. See the create-time-only gotcha in §6. |
-| **`AuraButton:SetIcon/SetDurationCooldown/SetDurationText/SetApplicationCount/AddDispelTypeTexture/SetMouseMotionEnabled/SetHideTooltipInCombat`**<br>Fixed, allow-listed `Set*` surface for configuring a button's appearance — no generic `SetScript`/event access. |
-| **`PixelUtil.SetSize(auraButton, w, h)`**<br>Icon size — a plain frame-layout setter, not aura-data-specific, so it's callable despite `AuraButton`'s Forbidden Aspects. |
-| **`container:GetAuraGroupFrame(groupKey, index)` / `GetAuraGroupFrameCount(groupKey)`**<br>Enumerate already-created `AuraButton`s in a group, to reapply appearance settings after the fact. See the pool-size gotcha in §6. |
-
-`AuraContainer`s **cannot be created during combat**. Since TidyPlates creates widget frames lazily
-the first time Blizzard hands out a nameplate (which can happen mid-pull), containers are
-**pre-allocated in a pool** out of combat instead (`PreallocateAuraContainers`, called from
-`Widget:OnEnable` and retried from `Widget:PLAYER_REGEN_ENABLED`/`DISABLED`; pool size `40` per aura
-type) and claimed per-plate on demand (`AcquireAuraContainer`, called from `Widget:Create`) rather
-than created lazily like the rest of this widget's frames.
-
----
-
-## 3. Code map — concept → function → API
-
-| Concept | Function(s) | API used |
-| --- | --- | --- |
-| Container pooling / pre-allocation | `PreallocateAuraContainers`, `AcquireAuraContainer`, `CreateAuraContainer` | `CreateFrame("AuraContainer", ...)`, `AddAuraGroup` |
-| Per-toggle → filter composition | `GetFriendlyBuffsGroupConfigs`, `GetEnemyBuffsGroupConfigs`, `GetFriendlyDebuffsGroupConfigs`, `GetEnemyDebuffsGroupConfigs`, `GetCrowdControlFilterString` | build `filterString`/`candidateFilters` per group |
-| Multi-toggle free combination + no-double-render guarantee | `BuildGroupConfigsFromConditions` | ordered cross-exclusion across groups (see §4) |
-| Per-button visuals (icon, cooldown swipe, stack count, duration text, dispel-type border, tooltip) | `InitializeAuraButton` | `SetIcon`/`SetDurationCooldown`/`SetDurationText`/`SetApplicationCount`/`AddDispelTypeTexture`/`SetMouseMotionEnabled`/`PixelUtil.SetSize` |
-| Live-reapplying icon size/tooltip/cooldown-spiral to already-created buttons | `ReapplyLiveAuraButtonSettings` | `GetAuraGroupFrame`/`GetAuraGroupFrameCount` + same `Set*` calls, deferred via `Addon.ExecuteAfterCombatEnds` |
-| Sort order mapping | `GetSortMethod`, `GetSortDirection` | `AuraContainerSortMethod`/`AuraContainerSortDirection` enums |
-| Grid layout / anchoring | `Widget:UpdateAuraContainer`, `GetFlowLayoutForAlignment` | `SetFlowLayoutAnchorPoint`/`GrowthDirection`/`MaximumLineSize`, `SetAuraGroupLayout`; addon's own `AnchorFrameTo` for positioning relative to the healthbar/sibling grid |
-| Dispel-type border coloring | `InitializeAuraButton`, `BuildDispelTypeColorMap` | `AddDispelTypeTexture(texture, { style = Border, customDispelColorMap, ... })` |
-| Per-plate update entry points | `Widget:OnUnitAdded` → `Widget:UpdateAuras` → `Widget:UpdateAurasGrids` → `Widget:UpdateAuraContainer` (×3, one per aura type) | — |
-
----
-
-## 4. `BuildGroupConfigsFromConditions` — the multi-group combination algorithm
-
-Buffs and Debuffs (both reactions) support independent, freely-combinable OR-conditions: each active
-Options toggle becomes its own `AddAuraGroup`. An aura matching two simultaneously-active toggles
-must render via exactly one group, never zero or two. `BuildGroupConfigsFromConditions` guarantees
-this:
-
-- Each condition, in the order its caller pushed it into the `conditions` list, gets every
-  **earlier** condition's tokens negated (`!token`) and boolean `candidateFilters` fields forced
-  `false` into its own filter — so a double-matching aura only ever satisfies the *first* group it
-  matches, never a later one.
-- Exclusion is **ordered, not symmetric**: each condition excludes only the conditions listed
-  *before* it, never the ones after. Symmetric exclusion (every group excluding every other active
-  condition from itself) would make a double-matching aura fail *both* groups' restrictions and
-  vanish entirely. Ordered exclusion instead guarantees every aura shows via exactly one group: the
-  earliest-listed condition it satisfies. Which condition "wins" for a double match is an arbitrary
-  but deterministic tie-break (list order = push order in the calling `Get*GroupConfigs` function).
-- The `"dispeltype"` condition key is exempt from this exclusion loop: `candidateFilters.includeDispelTypes`
-  is a table, not a plain boolean/token, so it can't be negated the same way. Instead, every *other*
-  group gets `candidateFilters.excludeDispelTypes` set to the checked dispel types whenever a
-  `"dispeltype"` group exists, so the exclusion direction is reversed for that one case (everyone
-  else excludes it, instead of it excluding everyone before it).
-- `All`/`All on NPCs` toggles always short-circuit into a single unrestricted group instead of
-  joining the free combination — "All on NPCs" has no `candidateFilters` equivalent for "unit is an
-  NPC" to cross-exclude it with, so treating it as a peer condition would duplicate every other
-  active toggle's auras on NPC targets.
-
-`CrowdControl` (either reaction) is still single-condition only (`GetCrowdControlFilterString`, a
-plain `elseif`) — not converted to this pattern, since it only ever has one or two toggles to begin
-with.
-
----
-
-## 5. Aura filtering — the `Get*GroupConfigs` functions
-
-Five functions turn today's Options settings into the `conditions` list `BuildGroupConfigsFromConditions`
-(§4) consumes, one per aura-type/reaction combination. Each returns a table keyed by group name →
-`{ filterString, candidateFilters }`; a group key from `AURA_GROUP_KEYS[aura_type]` missing from the
-result means "disable this group" (`Widget:UpdateAuraContainer` sets its `maxFrameCount` to `0`).
-
-- **`GetFriendlyBuffsGroupConfigs(db, unit)`** / **`GetEnemyBuffsGroupConfigs(db, unit)`** — `All`/
-  `All on NPCs` (`unit.type == "NPC"`, checked in Lua since no `candidateFilters` field exists for
-  "unit is an NPC") short-circuit into one unrestricted `"main"` group (also carrying `maxDuration`,
-  see below). Otherwise: Friendly pushes `"main"` (Mine, `PLAYER` token), `"canapply"` (Player Can
-  Apply, `candidateFilters.canApplyAura`), `"bigdefensive"` (Big Defensives, `BIG_DEFENSIVE` token);
-  Enemy pushes `"dispellable"` (`DISPELLABLE` token) and `"magic"`
-  (`candidateFilters.includeDispelTypes = { Magic = true }`). `MaxDurationFriendly` /
-  `MaxDurationEnemy` - separate fields per reaction, moved here from Debuffs on 2026-08-16 - is
-  stamped onto every resulting group's `candidateFilters.maxDuration` in a pass *after*
-  `BuildGroupConfigsFromConditions` returns, since it's an AND-restriction on top of whichever
-  OR-condition(s) ended up active (including `All`), not a condition/group of its own.
-- **`GetFriendlyDebuffsGroupConfigs(db)`** / **`GetEnemyDebuffsGroupConfigs(db)`** — `All` short-circuits
-  into one unrestricted `"main"` group. Otherwise, Boss (`"boss"`, `candidateFilters.isBossAura`) is always its
-  own condition; Enemy additionally pushes `"main"` (Mine, `PLAYER` token — see the
-  `isFromPlayerOrPlayerPet` gotcha in §6) and `"priority"` (`candidateFilters.isPriorityAura`).
-  Blizzard is two peer groups, `"important"` (`IMPORTANT|PLAYER` +
-  `candidateFilters.nameplateShowPersonal`) and `"importantpersonal"` (`!IMPORTANT|PLAYER` + the same
-  `candidateFilters`), hardcoded to always require `PLAYER`, not conditional on Mine, so "Blizzard"
-  always means "my own Blizzard-flagged debuffs" rather than "anyone's" — checking Mine alongside it
-  can't narrow the result further, since Mine's own group is already a superset.
-  **Known tradeoff, reintroduced on purpose**: two concurrently-active groups for this one toggle
-  breaks `SortOrder` (e.g. TimeLeft) across them when "Blizzard" is active alone, since Blizzard's
-  `AuraContainer` never merges sort order across `AddAuraGroup`s, only within each one (see §6). A
-  same-day single-group fix (`nameplateShowPersonal` only, no `IMPORTANT` split) avoided this cost but
-  was reverted in favor of the two-group split (2026-08-17). **Suspected dead weight**: per the
-  `IMPORTANT` doc comment (§6 - "helpful auras... even if non-stealable"), `IMPORTANT` combined with
-  `HARMFUL` matches nothing, so `"important"` may always be an empty group for debuffs, with all actual
-  coverage coming from `"importantpersonal"` alone - if so, this reintroduces the sort-order cost for
-  zero practical gain over the single-group version. Not yet confirmed live either way.
-  Dispellable + Dispel Type are combined rather than independent conditions: a `"dispeltype"` group is
-  only ever pushed while Dispellable is checked, always carries the `DISPELLABLE` token plus
-  `candidateFilters.includeDispelTypes` for whichever Curse/Disease/Magic/Poison boxes are checked —
-  Enemy additionally adds the `PLAYER` token to this same group when Mine is also checked, so Mine +
-  Dispellable + a checked type combine into "only my dispellable auras of that type". No duration cap
-  exists for Debuffs — `MaxDuration` lives on Buffs only (see above), not Debuffs.
-- **`GetCrowdControlFilterString(db, is_friendly)`** — not multi-group, a plain `elseif`: `All`
-  (either reaction) returns an unrestricted Crowd Control filter string; Friendly with Dispellable
-  checked adds the `DISPELLABLE` token (gated on `is_friendly` since the Enemy Options panel exposes
-  no such toggle — reading `db.ShowDispellable` unconditionally would key off a boolean the Enemy UI
-  can never set); otherwise returns `nil` (group disabled). Its plain-string return (not the
-  group-keyed table shape the other four produce) is wrapped into the same shape via the
-  `SingleGroupConfig` helper before reaching `Widget:UpdateAuraContainer`.
-- **`SwitchAreaByReaction`** (reworked 2026-10-24, [GH-770]) — for `FRIENDLY` units only, buffs are
-  shown in the debuffs' area and vice versa, each with *that area's* settings (layout, icon size,
-  duration/stack count text, icon style, border). `Widget:UpdateAurasGrids` swaps the group configs
-  (filters), so the Buffs container shows friendly debuffs and the Debuffs container friendly buffs;
-  the layout always comes from the container's own `aura_type`. Matches the legacy widget, which fed
-  buff data into the physical `widget_frame.Debuffs` grid (`AurasWidget.lua` ~2156). `CrowdControl`
-  is never swapped (legacy scope). Prerequisites: a group's HELPFUL/HARMFUL type is just part of its
-  filter string (`AddAuraGroup`'s second parameter is only the initial filter string, changeable via
-  `SetAuraGroupFilterString`), and groups cannot be added after a container was created, so
-  `AURA_GROUP_KEYS` declares the other type's friendly group keys on each container too (Buffs:
-  `boss`, `dispeltype`; Debuffs: `canapply`, `bigdefensive`). The border color for auras without a
-  dispel type (`DefaultBuffColor`/`DefaultDebuffColor`, the `"None"` entry of `customDispelColorMap`)
-  is part of an area's appearance too, so swapped auras intentionally get the color of the area they
-  are shown in (unlike the legacy widget, which colored by the aura's own type).
-  - The first implementation (2026-08-23 until 13.3.1) swapped the *layouts* instead. As aura buttons
-    are pooled per container and only partly restylable per unit (no `SetSize` while auras are
-    secret), icon size, duration/stack count text etc. stayed on the original type - e.g., the
-    duration text kept its area's offset and could be hidden behind the healthbar [GH-770].
+[`AurasFilterCriteria.md`](AurasFilterCriteria.md). The section numbers stay, as code comments refer to
+§6.
 
 ---
 
@@ -209,7 +50,7 @@ and/or in-game testing. Worth knowing before touching this code.
 - **`IMPORTANT` only ever applies to helpful auras, per its own doc comment** ("helpful auras that show
   on enemy nameplates even if non-stealable"), so combining `IMPORTANT` with `HARMFUL` should match
   nothing at all — confirmed live by an earlier isolated test in this addon (IMPORTANT-only, no
-  PLAYER/nameplateShowPersonal, showed no debuffs). Enemy Debuffs' "Blizzard" toggle (§5) uses exactly
+  PLAYER/nameplateShowPersonal, showed no debuffs). Enemy Debuffs' "Blizzard" toggle (`openwiki/widgets/auras.md`) uses exactly
   `HARMFUL|IMPORTANT|PLAYER|!CROWD_CONTROL` as one of its two groups regardless — if the doc comment is
   accurate, the `"important"` (`IMPORTANT`) group is permanently empty for debuffs and all real coverage
   comes from `"importantpersonal"` (`!IMPORTANT`) alone, meaning the two-group `SortOrder` cost buys
@@ -265,7 +106,7 @@ and/or in-game testing. Worth knowing before touching this code.
   scoped to Auras only, no other widget touched. Called directly, **not** deferred via
   `Addon.ExecuteAfterCombatEnds` like the `AuraButton`-level settings above - these are the same
   `AuraContainer` group-config setters already called from plain addon code on every `OnUnitAdded`/
-  target-change, including mid-combat (the widget's entire reason for existing - see §1), so
+  target-change, including mid-combat (the widget's entire reason for existing - see `openwiki/widgets/auras.md`), so
   `DenyTaintedAccessWhenAurasAreSecret` was never a risk here, only for per-`AuraButton` `Set*` calls
   issued outside Blizzard's `securecallfunction` wrapper. Not yet live-verified.
 - **`AuraButton` carries `AccessRestrictionFlags = DenyTaintedAccessWhenAurasAreSecret`**
@@ -300,16 +141,16 @@ and/or in-game testing. Worth knowing before touching this code.
   therefore appear out of order relative to them regardless of `SortOrder`, even though nothing is
   actually stale (confirmed live 2026-08-17 - re-triggering `SetAuraGroupSortMethod` on `UNIT_AURA`
   made no difference, since re-sorting within a group was never the problem). This is an inherent
-  consequence of the multi-group free-combination design (§4) - only single-group states (`All`
+  consequence of the multi-group free-combination design (`openwiki/widgets/auras.md`) - only single-group states (`All`
   short-circuit, or exactly one condition producing exactly one group) get a fully correct global
   sort. This caught out Enemy Debuffs' "Blizzard" toggle specifically at first, even with *nothing
-  else* checked, because it used to be two peer groups internally (see §5) for one conceptual toggle -
+  else* checked, because it used to be two peer groups internally (see `openwiki/widgets/auras.md`) for one conceptual toggle -
   fixed by dropping to a single group there (2026-08-17). No general fix for the broader
   multiple-simultaneously-checked-toggles case attempted - would need either a design change (single
   shared group instead of per-toggle groups, losing the free-combination guarantee) or a Blizzard-side
   cross-group sort option that doesn't currently exist.
   **Audited (2026-08-17) for other single-toggle-produces-2+-groups cases** across all four
-  `Get*GroupConfigs` functions (§5) - "Blizzard" was the only one. Every other toggle (Mine, Boss,
+  `Get*GroupConfigs` functions (`openwiki/widgets/auras.md`) - "Blizzard" was the only one. Every other toggle (Mine, Boss,
   Priority, Player Can Apply, Big Defensives, Dispellable, Magic) produces exactly one group by
   itself. Dispellable+Dispel Type combining into a single `"dispeltype"` group needs *two* Options
   controls together (Dispellable checked, plus at least one Curse/Disease/Magic/Poison box) - the

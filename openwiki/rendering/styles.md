@@ -26,10 +26,10 @@ sources:
     resource: repo://Widgets/ScriptWidget.lua
   - id: openwiki-source-6794fbfa2ece0a99802c941d
     resource: repo://Widgets/WidgetHandler.lua
-generated: { by: "claude-code", at: "2026-10-28T19:52:11.033Z" }
+generated: { by: "claude-code", at: "2026-11-01T21:40:35.765Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-10-28T19:52:11.033Z
+    at: 2026-11-01T21:40:35.765Z
 ---
 
 # Styles and custom styles
@@ -161,7 +161,7 @@ widget is initialized before all other widgets (`InitializeAllWidgets`), so othe
 - A trigger-based style whose `IsEnabled` script returns false is removed from `ScriptsByCustomStyle`.
   Script-triggered styles toggled with "Never" in the options are applied immediately (`CustomPlateUpdateEntry`
   calls `UpdateSpecial()` for them although they have no trigger value).
-- User documentation: `Source/Wiki/ScriptingCustomStyles.md` (marked as unstable API).
+- User documentation: `Source/UserDocs/ScriptingCustomStyles.md` (marked as unstable API).
 
 Several of these points were broken until 13.3.4 (WoW event scripts never ran, functions were not called for
 trigger-based styles or got wrong parameters, target/focus scripts did not react to target changes).

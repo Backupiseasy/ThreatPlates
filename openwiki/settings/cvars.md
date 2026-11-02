@@ -3,9 +3,6 @@ type: subsystem
 title: Game CVars management
 description: How Threat Plates reads, sets, backs up and restores WoW console variables (CVars), defers combat-protected changes, reacts to CVar changes by other code, and automates nameplate visibility in combat and instances.
 tags: [cvars, settings, combat-lockdown, automation, nameplates]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-25T18:59:51.751Z
 sources:
   - id: openwiki-source-1b5e3561fa0fdbc6190a91df
     resource: repo://CVarsManager.lua
@@ -13,7 +10,10 @@ sources:
     resource: repo://Nameplate.lua
   - id: openwiki-source-c9c2cf708e7c112ce26d2e49
     resource: repo://Options.lua
-generated: { by: "claude-code", at: "2026-10-25T18:59:51.751Z" }
+generated: { by: "claude-code", at: "2026-11-01T19:07:55.527Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Game CVars management
@@ -33,7 +33,7 @@ name display. `CVarsManager.lua` (`Addon.CVars`, loaded before `Constants.lua`) 
 | `CVars:RestoreFromProfile(cvar)` | restore the backed-up value and drop the backup |
 | `CVars:Get`, `GetAsNumber`, `GetAsBool` | read; `GetAsNumber` warns and falls back to the default for non-numeric values |
 | `CVars:IsAvailable(cvar)` | `GetCVar(cvar) ~= nil` - the client knows the CVar |
-| `CVars:ResetToDefaults()` | reset overlap, motion speed, distances, insets, `nameplateShowOnlyNames` and soft-target CVars, where available |
+| `CVars:ResetToDefaults()` | reset overlap, motion speed, distances, insets and soft-target CVars, where available |
 
 **Backup rule** (`SetConsoleVariable`): the current value is stored only if it differs both from the new value and
 from the stored backup. So the backup keeps the player's own value across repeated `Set` calls, but is replaced
@@ -48,18 +48,31 @@ queue.
 
 ## Initialization
 
-`CVars:Initialize()` (in `OnInitialize`) registers `nameplateShowOnlyNames` if the client does not know it (a fix
-for name-only friendly plates in instances since 10.0.5) and re-applies its value from the profile on every
-login, because WoW does not persist it.
+`CVars:Initialize()` (in `OnInitialize`) currently does nothing, its body is commented out. The former
+`nameplateShowOnlyNames` handling is gone: the CVar no longer worked on Classic, and the option "Only Names for
+Friendly Players" now uses Blizzard's `nameplateShowOnlyNameForFriendlyPlayerUnits`, hidden where the client does
+not know it.
 
-## Reacting to CVar changes: the CVar hook
+## Reacting to CVar changes
 
-`CVars.RegisterCVarHook()` post-hooks `C_CVar.SetCVar` and `ConsoleExec` (`/console`), so changes from Blizzard's
-options, other addons or macros are seen. `SetCVarHook` only looks at `MONITORED_CVARS`:
+`CVars.RegisterCVarHook()` sets up three mechanisms:
+
+- `CVAR_UPDATE` goes to `CVAR_UPDATE_HANDLERS` (`CVarUpdateHook`). It covers every change of a CVar. It fires
+  synchronously inside `C_CVar.SetCVar`, only if the value actually changed, and after Blizzard's own handling
+  (verified in-game). The handlers re-read occlusion detection for the alpha CVars, which `Transparency.lua` caches,
+  and call `Addon.UpdateHitTestAndStackingOfAllPlates` for `nameplateStyle`, `nameplateSize` and
+  `nameplateShowOnlyNameForFriendlyPlayerUnits`, because Blizzard re-runs its `UpdateHitTestArea` for these and
+  overrides Threat Plates' hit-test.
+- `VARIABLES_LOADED` re-reads the transparency settings. After a client start CVars still have their default values
+  at `ADDON_LOADED` (verified in-game), so anything derived from them in `OnInitialize` would be wrong until then.
+- A post-hook on `C_CVar.SetCVar` and `ConsoleExec` (`/console`) calls `SetCVarHook`, which only sees these two
+  paths and only looks at `MONITORED_CVARS`.
+
+`SetCVarHook` does the following:
 
 - For CVars that make Blizzard recompute the native plate size (`nameplateSize`, `nameplateStyle`, class color and
-  aura scale CVars), it calls `Addon:SetBaseNamePlateSize()` after combat, because the hit-test frame is anchored
-  to Blizzard's unit frame and could otherwise keep a stale clickable area.
+  aura scale CVars), it calls `Addon:SetBaseNamePlateSize()` after combat, because Blizzard's resize can reposition
+  the plate and leave a stale clickable area.
 - For alpha CVars, if occlusion transparency is enabled, it re-runs `Addon.Transparency.UpdateSettings()` when
   occlusion detection becomes possible or impossible, and warns when the CVars prevent it.
 

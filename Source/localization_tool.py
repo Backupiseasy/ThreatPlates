@@ -481,7 +481,7 @@ def cmd_push_translation(args):
     # DoNothing (not DeletePhrase): this upload is deliberately a narrow subset (only
     # MT-marked keys), never the full locale file - DeletePhrase would purge every
     # translation for a key merely absent from that subset, including real community
-    # translations. See Conflicts §2 in the localization-update-process plan.
+    # translations.
     return _post_localization_import(body, args.locale, "DoNothing", args.token)
 
 

@@ -3,10 +3,9 @@ type: reference
 title: Other widgets
 description: Overview of every Threat Plates widget except Auras - what it shows, which kind of widget it is, on which clients it is loaded, which events drive it, and the pitfalls known from the code.
 tags: [widgets, quest, threat, combo-points, resource, bossmods, arena, social, experience, healer-tracker, target-art]
-verified:
-  - by: openwiki/0.7.2
-    at: 2026-10-28T19:58:16.774Z
 sources:
+  - id: openwiki-source-8e65c9af5eec1ce3c038cede
+    resource: repo://Constants.lua
   - id: openwiki-source-65a8e958e1c834c2baafb605
     resource: repo://Modules/Color.lua
   - id: openwiki-source-569cf3dd92228cb102027ee0
@@ -37,7 +36,10 @@ sources:
     resource: repo://Widgets/UniqueIconWidget.lua
   - id: openwiki-source-6794fbfa2ece0a99802c941d
     resource: repo://Widgets/WidgetHandler.lua
-generated: { by: "claude-code", at: "2026-10-28T19:58:16.774Z" }
+generated: { by: "claude-code", at: "2026-11-01T19:07:55.527Z" }
+verified:
+  - by: openwiki/0.7.2
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Other widgets
@@ -94,6 +96,12 @@ Enabled by threat art or any threat percentage option. For non-player units it s
 optional), refreshed on `UNIT_THREAT_LIST_UPDATE`, `TargetMarkerUpdate` and `GROUP_ROSTER_UPDATE`. Uses the
 threat level computed by the Threat module (see [Modules](../rendering/modules.md)).
 
+The value type comes from `Addon.THREAT_VALUE_TYPE`. Delta and tank types compare the threat of several units
+(`Addon.THREAT_VALUE_TYPE_COMPARES_UNITS`), which is impossible with secret values, so they are greyed out on
+`HAS_MIDNIGHT_API` together with "Second Player's Name", and a saved type of this kind shows no text
+(`NoThreatDetails`). The setting itself stays untouched, as profiles can be shared with Classic clients. Textures and
+colors keep working.
+
 ### ComboPoints
 
 Target-only widget with one shared frame that is moved to the current target (or the soft-enemy target if the
@@ -104,6 +112,9 @@ those two while the widget is configured on. Power updates come from player unit
 `UNIT_POWER_FREQUENT` for Evokers, `UNIT_MAXPOWER`, `UNIT_POWER_POINT_CHARGE`), runes from `RUNE_POWER_UPDATE`,
 druid forms from `UPDATE_SHAPESHIFT_FORM`.
 
+The Essence regeneration rate can be secret. The cooldown is then derived from the cast time of the Evoker spell
+Return, which follows haste, calibrated with the real rate whenever that is available (`EssenceRegenBonus`).
+
 Code detail: `self:SubscribeEvent("ACTIVE_TALENT_GROUP_CHANGED", Addon.ExpansionIsAtLeastMists)` passes the
 boolean as the handler argument (the widget wrapper's second parameter is `func`, not an expansion flag). It only
 works because `true`/`false` both end up as "call the method", and `WOW_EVENTS` gates the event anyway.
@@ -111,8 +122,12 @@ works because `true`/`false` both end up as "call the method", and `WOW_EVENTS` 
 ### Resource
 
 Target-only: power bar and/or text for the target (`UnitPowerType`, alternate power colors, optional "alternate
-power only"). Skips a secret max power value. Events: `PLAYER_TARGET_CHANGED`, `UNIT_POWER_UPDATE` and
-`UNIT_DISPLAYPOWER` for `"target"`.
+power only"). `UnitPowerMax` is secret on `HAS_MIDNIGHT_API` clients, also for friendly players, so a maximum of 0
+cannot be tested in Lua. The secret value goes to `widget_frame:SetAlpha`, which hides the widget for units without
+the resource (the same approach as Plater). The alpha is only set when the target is added, not for later changes of
+the maximum. Bar and text pass secret values to C-side sinks unchanged. Read `Addon.Truncate` at call time, it can
+change with the settings. Events: `PLAYER_TARGET_CHANGED`, `UNIT_POWER_UPDATE` and `UNIT_DISPLAYPOWER` for
+`"target"`.
 
 ### TargetArt and Focus
 

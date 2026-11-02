@@ -16,10 +16,10 @@ sources:
     resource: repo://Options.lua
   - id: openwiki-source-6794fbfa2ece0a99802c941d
     resource: repo://Widgets/WidgetHandler.lua
-generated: { by: "claude-code", at: "2026-10-28T19:52:11.033Z" }
+generated: { by: "claude-code", at: "2026-11-01T19:07:55.527Z" }
 verified:
   - by: openwiki/0.7.2
-    at: 2026-10-28T19:52:11.033Z
+    at: 2026-11-01T19:07:55.527Z
 ---
 
 # Options UI and propagating setting changes
@@ -70,6 +70,11 @@ which call `UpdateSpecial` (`Addon.UpdateCustomStyles`), and a few that call `Ad
 A widget's enable state is evaluated through `widget:IsEnabled()`. Every setting that influences `IsEnabled` must
 go through this setter path; otherwise only `UpdateSettings` runs and, e.g., events are not registered (see the
 comment block in `Widgets/WidgetHandler.lua`).
+
+AceConfig can only disable a whole `select`, not single values of a radio list. The Threat widget's value types are
+therefore a group of toggles (`GetThreatValueTypeEntry`) that all write the same `arg`, with `get` comparing against
+the toggle's own value. This keeps a saved value visible when it is unavailable on the client, as with profiles
+shared between Classic and Retail, and needs no migration. It looks like checkboxes rather than radio buttons.
 
 ## Update functions, from cheap to expensive
 

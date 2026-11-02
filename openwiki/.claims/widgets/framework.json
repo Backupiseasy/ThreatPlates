@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:ac80d43f4a4065bfc4731c3e0c99a4926ef78cba7a0e57e8fa07a3b5c0ef460e",
+  "pageVersion": "sha256:3f559e761aa7acc1489a8acb3eddb238c7da7d8a4120396e59cde23772070e18",
   "claims": [
     {
       "id": "claim_bdba7c221ef94e5f857be42be7b576fa",
       "statement": "NewWidget returns a widget table with event wrappers, update helpers and default OnEnable/OnDisable, where the default OnDisable unsubscribes all events; NewTargetWidget and NewFocusWidget flag the widget as target-only or focus-only.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L169-L219",
+          "resource": "repo://Widgets/WidgetHandler.lua#L171-L221",
           "version": "repo-lines-v1:sha256:d356ddd564df30c9038494663c8dbba0f5623b32f3f6d71897b8fb2712ca5057:eyJzZWxlY3RlZExpbmVDb3VudCI6NTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZlNTZiYTY4MzI3N2U0MDU3MDA2MmVkZjQ5M2E2MmNlNjM4Njc2YzUzZmExMmE5MzRjOGIyNzVjZjkzNjhhMDIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjQzYTgxMDg3YmNmYjg4OGRiZjNjN2ViMThmZTI5MWIwMzEzNmZiMTU2MmRmNjE1YjEwNjFiMjJhZjRjNTJiMjEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjNhNzM3NDU5YjA5MDMwZjM3NGQwZjIzNThmZWMwOWE5ODg4NWQwOGRkYTg4Y2Y4ZmY3NzQ5YzQ3MDg3MTFlMDIifQ"
         }
       ]
@@ -17,7 +17,7 @@
       "statement": "InitializeAllWidgets initializes the Script widget first and then all others; InitializeWidget calls UpdateSettings and EnableWidget when IsEnabled is true and DisableWidget otherwise.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L226-L247",
+          "resource": "repo://Widgets/WidgetHandler.lua#L228-L249",
           "version": "repo-lines-v1:sha256:264a23350bd8015bc93a0883481adfd9cbbece32e224264ef5ad990b4438c782:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImVmY2QxNmNlY2QyZDRkZjY1MjExYjhlYzc5OGU0YzEwNmMyMTE5OGYwMWMzZGNjN2FjOWYzOWVmZmMyMjM1OGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjFhZDc0ZWRjMGY3N2NiNTBjMzQwMTBjYzI3N2NkOTc0OWJjN2YyZDBkNWJiNjQ1YTc0MGI2YWNhZmQyMGQ0ODciLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmOTQ1MzEyYTQyZGFlNDczYzIyNjkzOTk4YjYxYWIyYWI2ZjczZDc4OWU5MTk5YjQ3ZDUyMWY5MjQ0NGIyZjMifQ"
         }
       ]
@@ -27,7 +27,7 @@
       "statement": "EnableWidget creates frames on all created plates, activates them on active plates via EnabledForStyle and OnUnitAdded, and calls OnEnable only afterwards so events cannot arrive before frames exist.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L249-L293",
+          "resource": "repo://Widgets/WidgetHandler.lua#L251-L295",
           "version": "repo-lines-v1:sha256:dd454ffa218e361f45661c9b01687e545715b0932f241a85ab235ca5c40f7478:eyJzZWxlY3RlZExpbmVDb3VudCI6NDUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImM3MGU4YjEzZGFjMzg3M2MxYmQ3MDZhZDBhZjBmMGIxYTE1MzE3MTJmMWIwOTBmOWU2MjdmOTk3NDJiNWQ0YjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImU5NTc0MDRhODhiYTgyZjcyMmFjYWVkNDc4MzhkNTBmYzg2MDg4M2EyMzM2YjhiMTNlOGFjYzhmNzBiMWMzYWYifQ"
         }
       ]
@@ -37,7 +37,7 @@
       "statement": "DisableWidget only acts on enabled widgets, calls OnDisable and hides the widget frames or calls the target/focus removal callbacks.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L295-L332",
+          "resource": "repo://Widgets/WidgetHandler.lua#L297-L334",
           "version": "repo-lines-v1:sha256:75fb92f69ded1faf161ff017169f3e453a5c2b6009427da00afd112cc9a60813:eyJzZWxlY3RlZExpbmVDb3VudCI6MzgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImIzMGYwNzNmMzliNDJlNTQ4YWRjYjY5MmM4ODA3NjU1ZTVlZjNiZGQyZDUzNjMyYmE4YjdjM2NjMTJlYzM5M2IiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjY2ZDQyYmExODAyM2U0YmNlNDRmOGNmM2RmNGI4ODRiMDY4NWQ0OWI4ZDQwMjU0MWRiNzlkMTA1MzVkYThkMGEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImNmZWMxMDVlOTQ2NWVmMDIzMTIzNmI4MDA0ODViMmM4MWZmOTFiZjI1OGRlNzE2Njc0NmJlNDYxZTlmZGY0NDkifQ"
         }
       ]
@@ -47,7 +47,7 @@
       "statement": "OnUnitAdded calls target and focus widgets for (soft) target and focus units and re-evaluates Active and OnUnitAdded for every enabled per-plate widget; OnUnitRemoved deactivates and hides all widget frames.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L334-L404",
+          "resource": "repo://Widgets/WidgetHandler.lua#L336-L406",
           "version": "repo-lines-v1:sha256:85b93e894ba738ca699ae47574132afe6e40ce7d14b2c5407571504e6a117151:eyJzZWxlY3RlZExpbmVDb3VudCI6NzEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNiMGEwODVhOWFjMDFhZmU4M2EzMjNhZGVjMGUzMWFmODU3MGQ1OWJlNTdkOTg1NTEyNjZjZmJjOWUyYWZjN2MiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjE2MjA1OThmNTM3NjhhYmJiNzhiZmZlMjBjNTIzZWZkNmEyMWQ2N2RlNDJmYmU2ZDhmYWU0OTJjMGFhNWQ3MTcifQ"
         }
       ]
@@ -57,18 +57,18 @@
       "statement": "UpdateSettings calls the widget's UpdateSettings and, for per-plate widgets, re-runs layout and activation on all created plates.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L406-L448",
+          "resource": "repo://Widgets/WidgetHandler.lua#L408-L450",
           "version": "repo-lines-v1:sha256:8604a1bb7a44493b6865ed0ac4d176a0c855b8764c2b5df9e270391aa969ba77:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImY1ZTQ2NmI1YjQwOGU1NmVjZGI1ZTI3MDg0ZWVkM2YyYzQwY2JhNDEzZTAzZGVkMjk1YWVjYzUwZGU4ZWRjODkiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUxOTM5MmZiMjA1YWE4ZjJmZTI3NTQ5ZWE5NzNkYWUwZDUzY2M5MDI2NGJjYjRlZGQxNDI5OWM0OWQ5MTljZmMifQ"
         }
       ]
     },
     {
       "id": "claim_8526a65d187c47d19cb2f9cebff8c00c",
-      "statement": "UpdateAllFrames calls UpdateFrame for active widget frames on active plates, and UpdateAllFramesWithPublish additionally publishes an internal event per plate.",
+      "statement": "UpdateAllFrames calls UpdateFrame for active widget frames on active plates, tolerating plates without a frame during a profile switch, and UpdateAllFramesWithPublish additionally publishes an internal event per plate.",
       "evidence": [
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L101-L122",
-          "version": "repo-lines-v1:sha256:374a1039894bc6482930e34915fe8a63ee427b09f1f881ad67315f81d0f9a900:eyJzZWxlY3RlZExpbmVDb3VudCI6MjIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZmOTI3MDc5Yjg3NWUwZjkxMDIwZThkMDRkYWRiMmRjZWJjYjUwZWRhZGRhNDg2NTk5YTkyMTZjMTVkZTUxZDYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhZGQzODMxYjVmNDkyMjI3OTIyZGE0MGQ5YjMxNDAzNWVmODdjNGU0YWRkYTZkMWIyY2RhYTU2OGYxMjBkOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImJlMWU4M2VmZWE4MTk3MmMzZDg1NTZiMzUzYTUzYjFmYmVjMDNkODU1YWNjMzg4YzRjMDk3MWM1YjVlZTQxYTAifQ"
+          "resource": "repo://Widgets/WidgetHandler.lua#L101-L125",
+          "version": "repo-lines-v1:sha256:b4a283cd704c131ea3931ed38b3d55dc98432691de0ad1e585d2470b8f9262dd:eyJzZWxlY3RlZExpbmVDb3VudCI6MjUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImU5NzEzMWYzYmY4MDM3ZGRjN2YyNjc1MDI2OTQxZDFhNDViYzRhNGZlMTM3OTYzNTcyNTI1ZWE2NTVhNmZkY2QiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjBhZGQzODMxYjVmNDkyMjI3OTIyZGE0MGQ5YjMxNDAzNWVmODdjNGU0YWRkYTZkMWIyY2RhYTU2OGYxMjBkOGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI1ZjQ0MmIyMWE5N2RiMDhhNmJjMDQwNzc0ZDI3MDA0MDU5ZTZhMGY0OTRmMTBmYTJmMjU5YzZlNTI2YjZmY2YifQ"
         }
       ]
     },
@@ -95,6 +95,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-25T18:59:51.751Z"
+    "at": "2026-11-01T19:07:55.527Z"
   }
 }

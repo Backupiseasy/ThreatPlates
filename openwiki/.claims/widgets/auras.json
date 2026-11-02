@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:2ade2497452371156faaa6d54f099b6e24c0fd000d86b37773df2e173e5410cb",
+  "pageVersion": "sha256:82bc2824f70971212360719d8e2d15c51c6177e4faff14dd51c9e52b5fd24ff7",
   "claims": [
     {
       "id": "claim_d282c3f1832c4331a9cbb122ee896496",
@@ -56,15 +56,19 @@
     },
     {
       "id": "claim_07c70fbabf6b49d387166a4807b9aad3",
-      "statement": "AuraContainers are pre-allocated out of combat in pools of 40 per aura type, retried on combat state changes, and claimed per plate in Widget:Create without being returned; an exhausted pool logs an error.",
+      "statement": "AuraContainers are pre-allocated out of combat in pools of 40 per aura type, from Widget:Create and OnEnable, retried on combat state changes, and claimed per plate without being returned; widget frames created in combat receive them once the pools exist, and an exhausted pool logs an error.",
       "evidence": [
         {
           "resource": "repo://Widgets/AurasWidgetMidnight.lua#L116-L117",
           "version": "repo-lines-v1:sha256:11ae09ebde0135af8ad8b619bf70eb47540dd3834aadb7d83960288bb330b780:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiMzk4YWQ3YzhkMWVkZjM2MTRjMTg1NzJhNDllMTFkMjkzYjM5NmEwMDQ3OGU1ODhmZDc2MDEyNTY0MzkyYjZlYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTllODZiZWE5NTIyNjg3N2E5NjY4ZWU0NTQzNDRkYmI2ZjkzNDI5ZWQyMTk1MzQzNzBjZTNlNGJjYjc5OTA4ZCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2ExMzY3NjAwZDJkZDU0NzgyZjViYThlN2RkMDMwNDgxOGJmNWU1ZGQ0NWIzYWE3YTUyNTczY2Q4MGIwY2EyMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOTY0OGNkOTE4NmQ4YWIzNTM2MTNjNGYxMTRkYzZhNDI1NzM4ODgzMDgyMGExY2FmY2IxN2VhYzNjNDIzNzE0MSJ9"
         },
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L690-L712",
-          "version": "repo-lines-v1:sha256:9d95a6905490a164880935c6132043dcc816cf9eb467cd9ae016a5aa66ec0d14:eyJzZWxlY3RlZExpbmVDb3VudCI6MjMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRjZDk5MWY0YmI1OWE0OGRmNTdlY2M5ZTA4NTUxNTJhMjEwYzg0ODY4NTJlNjg4YjRmNzZiNmEyYjk0ZTJlNDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjdkNGY3MTQwNDhkYjgzYmVkZDE5MmUyY2Y2Nzk1ZTAwNDlkMTJjZjdjZTg2YWY1NTgxODk2OTk5MGI1Yzk3MDgiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImQzMTVhY2IxMmRkODc2YzMyZjc4OTdlNDQzYTViNmNkMjdlZDI1NTZjNGVjNWM5N2NmN2E2YTY4ODIxNTc1NTQifQ"
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1206-L1246",
+          "version": "repo-lines-v1:sha256:e1e4eb3837585bf9fbda599c0b80fb4575f055c9fd2392327146d01f532671c4:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjExOTE5NjA1MjhjMjFlYWRjNjkxOWJhMWU5NDM0ZmVmMzU1OTZjMzIzNWZmNzQxOGY3OWQ4MzRjYmRhMTg4NGYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUzMjYxNzM3NWEwZGU2MzdiMGFmNjBiZTA1NDA2YzU1Njg2ZTY0MGVmYzExMTM4MTIzMTIzNDFjNWE5MDU4YzYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJhNzVjM2M2MjY0MTQ1Nzg3YWQ0ODkxMzFmYzFiYzViMTkwODEwNmMwYjFlNWFhM2Y4NzhhODE1MzI5YTdmZGYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFiYmFlYzQ1NDM1MjllMGVjN2QzY2RlOTVmNWYwYWRkZTJjYmQyZTczNWY5ZDVkM2Y5MjUzMTQ3ODA1NmZiMTQifQ"
+        },
+        {
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L680-L735",
+          "version": "repo-lines-v1:sha256:dcc4ada4ed08c90d4d7ffe4ecfe0687d2269ae67e104b72ebb5d8dd6beccc43c:eyJzZWxlY3RlZExpbmVDb3VudCI6NTYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI1ZTAzMGRlNGIyYjgzYzBjYmJkOTdkYWMzNDY2NDNkMzBkMDc4NWRlYzE3MzcwZWQyNThmYTRkMzIyODY1ZGQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijk3Y2Q1NTgxYzIxYTNmYmUzOTE3MmU5MDA3Y2FmZmY5ZWQ4MDI2MWFlMDhjZDllNTE4NjExNGQ0Mzg1YTFjMTYifQ"
         }
       ]
     },
@@ -73,7 +77,7 @@
       "statement": "BuildGroupConfigsFromConditions makes each condition exclude only the conditions before it, so an aura matching several active toggles is shown via exactly one group.",
       "evidence": [
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L716-L743",
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L736-L763",
           "version": "repo-lines-v1:sha256:4361c6ac67c030c9b5538df9b0864b7fb8597de55f3858c4510fd375c9b99f9d:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImUxNjIxMzMzMjQ3ZTRmYzFmMDNmNDJkN2E2ZmJkZTE0YjYzZGViYzQ4Y2M2NGZkYmNlNjY1Yzg3ZDkwMjA0MmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjMyNDgyNWYxM2Q5MTJmYmYzNDc0Njc3YmU1M2FmOTEzOGQxNDk0ZjZhZGJlYTJlYmEwZmYxYzdhMzc1YjFlZGQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImQzMTVhY2IxMmRkODc2YzMyZjc4OTdlNDQzYTViNmNkMjdlZDI1NTZjNGVjNWM5N2NmN2E2YTY4ODIxNTc1NTQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjViNmRlODNiY2YzN2QxZmRkOWViYzU4NTcxMDA1NTM5MzdiM2M4YWQwYjM4NzgyNzgzMzRmNmZlNzBkN2NmZmQifQ"
         }
       ]
@@ -107,8 +111,8 @@
       "statement": "Widget:UpdateSettings re-applies live button settings for every aura type and then re-runs UpdateAuras for all active plates via UpdateAllFrames.",
       "evidence": [
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1285-L1326",
-          "version": "repo-lines-v1:sha256:24a0cb407af322d638e9e4a9c30bdd5a79258cd19e659a82cd100a4dd66524c0:eyJzZWxlY3RlZExpbmVDb3VudCI6NDIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMjk2MDI2ODkzNzIwMjExMmRjYmJhODA0MTAwM2Q2NmYzYzQ0MWIzMDRjMjJiYWJhMDYyN2NhYjc4NmRjNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmNlNzFiYzE4NmRiOWVmN2M1ZThmODIzNDFiM2Q1ZmFjNjAzYTYzOGE0ZTVlYzAyOWEyMmEwNWUyYmZkZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImFmNTE4ZTA3OGMwMjQ0YzNkM2JkOWY4ZDY3NjFhMzVhMzk0ZjE5ZGFmMjlmZGNkZGY2NjFkNzkxYzYwMzI3MTAifQ"
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1313-L1352",
+          "version": "repo-lines-v1:sha256:cd00586bed6c3a269f9c5d604c7b88cef4bc39ae58bcd8d6c7be61c8d0fcdc13:eyJzZWxlY3RlZExpbmVDb3VudCI6NDAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFkMjk2MDI2ODkzNzIwMjExMmRjYmJhODA0MTAwM2Q2NmYzYzQ0MWIzMDRjMjJiYWJhMDYyN2NhYjc4NmRjNWEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4YjVhNjIwNjU0YjAyNjBlNjNiNzBjOTdhYmE1MDk4MmE4MzFmMzcxNTZlMjNjZWM2MWQ2MDIwZjdkYjIzYzQiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2ZmNlNzFiYzE4NmRiOWVmN2M1ZThmODIzNDFiM2Q1ZmFjNjAzYTYzOGE0ZTVlYzAyOWEyMmEwNWUyYmZkZjYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImEzOTc1NDkxZDA0YzMyMmIzOTdmZTJkNjlkOTM3NWY5MjhjYzg1NjEyNGE1NzkzNGMzODE1MGFlY2M0OGY3ZmQifQ"
         }
       ]
     },
@@ -131,11 +135,11 @@
       "statement": "The Midnight widget calls AuraTriggerInitialize and AuraTriggerUpdateStyle but never AuraTriggerCheckIfActive, and its configuration mode and debug dump are stubs.",
       "evidence": [
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1101-L1126",
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1121-L1146",
           "version": "repo-lines-v1:sha256:40ee803821537e40b6933cb801ff222306d3e93b646f5f46ee000d33275a07d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjZiZDkwZGE4MTg3YzIyMGE0OTVlNjQwOTgyOGE4ZmE1MmZkNGZhNTgyMWRlZWI1NGFkM2E1OWZjNTBmYTg3OGEiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjA0ZmQ4ZmRlNmMwYzQ3NDY0MTgwNDc1ZjEyNmIxYWVmODQ1MmM5NTk0ODkzY2U1OWIyMDg0M2EzYjQ4MDUyN2EiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjUzYTYzMTg1NDI4OTZhOWQxYzU0NjRiYmE5MjUxMzkyZWI1MzNiNzNiZjk0MDg3YjUzY2M3YTc3MzMxZmZjYjQifQ"
         },
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1328-L1341",
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1356-L1369",
           "version": "repo-lines-v1:sha256:ea30a7aa2f2285023d840d5cfc52cbdedc74403741b3aedb404a9e953b9bf9d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTQsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjUwMGMxMDBkYTM3Y2M4OGE0NzRkZWVmODQ4OTNlZWFjNGJkMWI4MDY5MDgyYmY3ZDgwNTdlMDRmYTlhNDIzNjciLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImEzOTc1NDkxZDA0YzMyMmIzOTdmZTJkNjlkOTM3NWY5MjhjYzg1NjEyNGE1NzkzNGMzODE1MGFlY2M0OGY3ZmQiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         },
         {
@@ -149,7 +153,7 @@
       "statement": "OmniCC support is forced off on HAS_MIDNIGHT_API clients.",
       "evidence": [
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1288-L1289",
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1316-L1317",
           "version": "repo-lines-v1:sha256:2b94dc129d1c07b8eb7802b76bf1ffdf4ce469a7d38ac2651c71f879639b2e7e:eyJzZWxlY3RlZExpbmVDb3VudCI6MiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiN2NmNjAxZjZlNGFjOGI3NmI4NDZhNmE4NGI3MjM4ODBjMzlhNjEzNGIyYzMzOTUzYjNkMmI5MzQzM2JhMzRhYiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiZGQxNjEyZmQxNjNhMDBhNDQyYmQxYzk3ZmI5NTZlNzUzMmZiZjliNjhlZmMwZWE4NTBlODIzYTg5ODVhNjk3MyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZTI4NWVhMTI2NmUzNmE2OWExZTBkNDYzNDk3N2RkYWVhNGM3Y2E5MWVlNmU5NmIxZDQ0ZjI0ZmQ3OTU0ODQ5MCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiOGI4Y2Y1NTVmOWVlNmU0YjZjOWYwOTAyYmM0NGRkNGFiYzZhMGY5YjE5OTVkOGZlODNkNjhiM2ZmY2JmNDg5NiJ9"
         }
       ]
@@ -159,7 +163,7 @@
       "statement": "SwitchAreaByReaction swaps the filter configurations, not the layouts, of the Buffs and Debuffs containers for friendly units, so swapped auras use the settings of the area they are shown in; CrowdControl is never swapped.",
       "evidence": [
         {
-          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1152-L1159",
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1172-L1179",
           "version": "repo-lines-v1:sha256:5eae497288a617098812ba56e79a3745f6bacb9252b8b9ac07763e9a789f1f71:eyJzZWxlY3RlZExpbmVDb3VudCI6OCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZTU2Yjc5NmFlMTI5NGE4YTE1OTM5M2FmNjM1Yjk2M2Q2OTNiMGNkNTcxMmYyOTI5NTE2NzRhOWFlM2E5NDQ2NCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNzc5ODExYzVmYmUyNWMzZDRlNWYzZDFmZDM1YWI5ZGE2YmNmOGE2OGM1ZWRmOWQ2YmE5N2Y2ODY4NmMzOTY4MCIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiZWZhZjRkNjA5YzRhMGMyOWQwM2ZmMjMyZjQxNWE5OWQ0NDBlZGYzYjhiYjM1ZmEwMWRjNGRkY2UyZmZlNGMyMiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiZTAwOWQzNmI4M2RiMzJiNTA2YWJmY2VkYTlhYmQwMjEyYWE3MjNhNGRkNjc1MDFhNTcyYzE4NzIxMGUxMTAzZSJ9"
         },
         {
@@ -167,10 +171,44 @@
           "version": "repo-lines-v1:sha256:158dd1fa2d4d40b6979246f4502b934cf072417e4b1af74053fbd5ecf2ec590f:eyJzZWxlY3RlZExpbmVDb3VudCI6NCwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZjJmYzk5NTRiN2IwMzcxYmVkNTQwZGQ4MzhjOWJlMzIxMWFhYzljNDE3ZTNhZGY0MGI2ZmVhODY2Y2U3OTJiZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiYTJhNzNiNTM0MzUyZDNmOWNhMWE4ZWNjMjQ3NWQ5ZGM3MTYyMDY0ZTdjNzFkZWE1MWUyZjRjNzg3NDk2ODc1YSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiMGQ2ODk0ZWFjMzA1NjI3Zjc5Y2YyMzM1ZTkwNTUxN2ZkZTkzMjVjMTdkNWJjOTA2NGNkMjI3NzE0NTg0MDJmZiIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMTYwZTM4MDNiMDRjM2ZkNjNiY2U1MTU0YWNlNjNhYWY4NmUxNWVlNDc0ZTAwYjE4MDZhOGNlMmUyMTMwZmI1ZSJ9"
         }
       ]
+    },
+    {
+      "id": "claim_bbf81109e2d94a5aa6eeea24e23c34e7",
+      "statement": "BuildGroupConfigsFromConditions makes each condition exclude earlier conditions, while a dispeltype group is exempt and every other group excludes its dispel types instead.",
+      "evidence": [
+        {
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L760-L800",
+          "version": "repo-lines-v1:sha256:84d5fa1aacc4b717e1a6710fee505922e946d814b912cb1fdaaf30872b13caa7:eyJzZWxlY3RlZExpbmVDb3VudCI6NDEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjY1ZTFhZGI3OWIxOTlhYWM3ZDUxMjk0MjFhNmU5Y2ExYmUxNzU5Y2U1NTljNjIyMGM2NWU2ODllODBlNzlkYzUiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjdkNTVmMWZmOWUyNGZhMjhhNjk4MjhhMDk1N2ZlMGI1ZGUzYWZmOWJlZmFmNTg1N2E2NzBmZTVhMjgzMTYyYzAiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImYzMDZhOWQ0NGVhNGQwODA3OGFjN2U0NDgxMDIwYTliMGM3NjJjMGU0YjM2MGE4OGQ1ZWM4NGFjYjVmMzcwMTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUyNDIwNTNiMzk3YmMzMDQ3MzVmZjdiZTRiZTliMGI0ZmQyYWJjYTE5NmM3ZjZiMzQ0ZjZhZDRiMTVkYTEyMjgifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_3024bc4e8b9f423882665a1ccd3020be",
+      "statement": "Enemy Debuffs model the Blizzard toggle as the two peer groups important and importantpersonal, which both require PLAYER.",
+      "evidence": [
+        {
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L1000-L1010",
+          "version": "repo-lines-v1:sha256:f3535a7c603937fe72cf9879d8d7f832619692df28a4c39889fa195bdb4e1ddc:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImNiNTE5MDdmMDc1ODNiNTA4MTc4MzJiZDBkMjI2MjU4YzI1MzNjNTg5MTdiMmY5YTQxYzg2MDM3ODBmZDk2ZDgiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6Ijc5OWI3NmRhM2QwNTEwNWFiZDgxZGQ1NTdjZmM5MDhiMWVkZDNlOWFiOTA1ZWQ1MTVmNmVjZTRlZjQyMzljMGYiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjI1MzQ1Mjk4YWU0ODM2MzY2MWI0MjMxMzcyZGM2NDBlMzZiYTYxMDc4ODNhZWZmODEzNmYxZTE4MTdhYjZmNWEiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg4YzQ1Y2Q5YzU0OGNhZDE2NDcyNjJlOWVkZTMwMDQ3ZGYxMzQ3MzdjNTFkMjJhZWRiYjZjYzA3ZWZlNTI4MTEifQ"
+        },
+        {
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L945-L965",
+          "version": "repo-lines-v1:sha256:6adc80a437bdda74a7e3b5cb4d8a3fa13c13bb4a561fddcc8a54f79cce439638:eyJzZWxlY3RlZExpbmVDb3VudCI6MjEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjlmMjQ2MTBlNmM2MjRiOTA5ODJhYWY5ZDRlMmY5YjAxMjc1NTFhMmEwZTU4NjNmMDdlNmQxNWM4MGY5MjI2YWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAwNzJhOWQ3YjkwY2RjMjM0NjAwN2I4YjFmMTg5NzY3OTI3NjljNDA2MmZkN2E5ODU1MDgxYWUxZjFlYTRjNDkiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImE4MTI2ZjgyZWNiODRiNjc4NjkzNGY2YjM5MjI5ODU4ZWVlYmUxM2ViNjc1MWE3MDNhMThmMjMyM2NhZmMxOTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRlNTZhYTI1OTIwZDQwNzkzYjNkNmRjZGIxNTY3YTJkZGIyMTIzYjg4MGQwZGUwMTRmMGVlYTQ5MDY1NzA2NGIifQ"
+        }
+      ]
+    },
+    {
+      "id": "claim_7adee3ebc4ff4ea691aaefa5ff4b98d5",
+      "statement": "Friendly and enemy buff group configs stamp the maximum duration onto all resulting groups after building them.",
+      "evidence": [
+        {
+          "resource": "repo://Widgets/AurasWidgetMidnight.lua#L806-L838",
+          "version": "repo-lines-v1:sha256:5dd7d54e872e2d81314e46f852fe476bfa020f89a6193c6dc7208b134a8be168:eyJzZWxlY3RlZExpbmVDb3VudCI6MzMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjJiMThhNzdjMzlhZjY4MWZlNjU4YTYxNjU2ZDYxMmE5MmRkMThjMjIxOWU5MmVmZDU4MTM0NzRjNjZlMDA4NDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjFlNDRkYWVjYmNhMjUxNjAzZWJiMzM4YTIxM2RjYWIzYzc3Y2RjNTJmYTdjODhlNjMwMzkwNzEyNmE3MzcyMDMiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjAzNzMxYzk5YTRjNTVjMjRhODI2ODVjZDdkZWUyZDAxY2NkNTQwMjU4YjQyN2MwZDk2ODdkNDQ5ZGQwZTc0ZTYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjBmMTM1N2NlYmU2Yzg0YzIzODkwMTNhMzQ2ZmIxNTM3Mjk3NDM4ZjY0YTFkOTY4MWJlODJlNWVjYzE1Njg1ZTIifQ"
+        }
+      ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-28T19:52:11.033Z"
+    "at": "2026-11-01T21:40:35.765Z"
   }
 }

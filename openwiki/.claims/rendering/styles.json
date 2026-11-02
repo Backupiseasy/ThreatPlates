@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:7ca016e56f9b1e6466c32ff05ae7d524aaf1e34fba0ca2dcd7eab24b5368b8ac",
+  "pageVersion": "sha256:2f5ebbed382634deee6be04ab0592115921821e21e48008503d5cc202c1f63ea",
   "claims": [
     {
       "id": "claim_ca0b968098c24a28b359af4fb9b769b7",
@@ -29,7 +29,7 @@
       "statement": "Each style name maps to a plate mode: HealthbarMode, NameMode or None.",
       "evidence": [
         {
-          "resource": "repo://Styles/Styles.lua#L458-L468",
+          "resource": "repo://Styles/Styles.lua#L461-L471",
           "version": "repo-lines-v1:sha256:b540c3e4f36e75e14337d90f768cc92c35722709a44855f3144040cfaf8e0619:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjRhMzljN2M3ZjY2NjEyMjQ3YmFlOGRlYjYzZDA5OTg5YWY0Y2JlN2EyMTFjMjgzNDhiNzBjY2E0NDI3OTdhOGQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQxMmNhMzQ1Y2NmNzViZjljMDgwNmJjZTY5NWJlOGRlODA4Yjc5OTg0MjUxYTdhNTRkMjAyY2Y2MTAxZGQ0NTEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImVkZjY5MDNmZGUyOTRhMGVjYjI0MDVlNzNlOGUxN2I5NjdhYzYyMzc1MmY4M2Q2YWY3YTkxMDMyMDI2OTllZmYiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijg3MDU0NTcxODZkNmUyYzBlNDhmYTUzYjZlMGQ3MjIyZTc0OWIyNTlkZDZjZGEzNzc1OGM4Y2RjOWE2ZmRkODYifQ"
         }
       ]
@@ -53,7 +53,7 @@
       "statement": "SetStyle gives cast triggers priority over aura triggers over name triggers, applies instance restrictions of custom styles, returns empty for dead units, etotem for units that no longer exist, and otherwise the threat style.",
       "evidence": [
         {
-          "resource": "repo://Styles/Styles.lua#L393-L452",
+          "resource": "repo://Styles/Styles.lua#L396-L455",
           "version": "repo-lines-v1:sha256:7fae29b52237ad43a6c647e51905133a9fac9ad61e6aa95bd764f4d88e0e8fb6:eyJzZWxlY3RlZExpbmVDb3VudCI6NjAsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4MzM1NTE4ODJlMWE5OGE3OTBlOWIzNGViYjI5MDBiMjdkYzgzNWI2MTg0M2EyZTU1ZjAzMzVjNTg3N2M4MDMiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjcyNzFmYWNhYTc0M2ZjZjhkZTljN2RjMGY1YzMwZGMyZmIwOWJjYmU4Yzc5ZGNlNzYwZWIyZDNkYWI5MTEyZTIifQ"
         }
       ]
@@ -83,7 +83,7 @@
       "statement": "SetNameplateStyle stores the style name, style table and plate mode, and UpdateNameplateStyle sizes the frame and updates Color, Transparency, Scaling, all Elements, all Widgets and the castbar in this order.",
       "evidence": [
         {
-          "resource": "repo://Styles/Styles.lua#L470-L497",
+          "resource": "repo://Styles/Styles.lua#L473-L500",
           "version": "repo-lines-v1:sha256:b700e3cad56df4a2b9755d93b8aa8ee003282248733fea7ae1572d80937fe882:eyJzZWxlY3RlZExpbmVDb3VudCI6MjgsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MzFiM2RjOTQwYmM3ZWM1NDQ3NTkwMWQ0ODRmNDQ0MTc1NjhkNWZhOTkzNmQ4NWE5YzU3ZmYyZjU2NTRjNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5YTlmNzlhMmM1MzI0MGU4OTcxZTlkZjA0ZTk5NWFkNjA3MjZkZTY5ZmE3MzRmMDY5NGJmNTE1M2E4MjM2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImI0ZjBlMWJhMzM3YzcyZTNiNDYxMTkyZTNmNzFkZjJmYTBkMjhjMTg5MTA5N2ZjMWUwN2EzOWIwYWQzMTA3NzgifQ"
         }
       ]
@@ -93,7 +93,7 @@
       "statement": "StyleModule.Update only re-applies the style if the style name changed or a unique style's custom style changed.",
       "evidence": [
         {
-          "resource": "repo://Styles/Styles.lua#L506-L517",
+          "resource": "repo://Styles/Styles.lua#L509-L520",
           "version": "repo-lines-v1:sha256:f4da0cea970e89e1a7c3d2defd765a458e2d00a4d063970113a1ab96573477d4:eyJzZWxlY3RlZExpbmVDb3VudCI6MTIsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjVlOWFhZjJhMGMzZTc5N2MzZjRjMzEwOTZhNDQzNjliNGRjNmE2NWZjMDI4ZTkxYjcxYzlhN2M0NTc5YjAzOWYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImJmZTIxYzEwMWVkYWViYjFjNTdkOTEzN2JkZGE4YmVhNDE1NmI2MzRjMTY3YWRlMDRjMzRmYWM2NDNiNmQ0ZmMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImMzZGI4OGFmODhlZjcyNzg4ZTRjY2I4ODExMjM0M2M0ODJiN2EzYzkyYjJhZjZmNzFiNDkyYTkyMWMyNzMxNjEifQ"
         }
       ]
@@ -111,7 +111,7 @@
           "version": "repo-lines-v1:sha256:ce4e5a4e289537746fb93e01901e8c485724de07a44db29ff798a9a841a86261:eyJzZWxlY3RlZExpbmVDb3VudCI6OSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNGU3ZDhkOTU0MjlhM2JjOGJiY2FhYjJjODI5NDNkMTAyYWI3OTQyMTRlMDAzMDI1OGJiZjA1YTU2YWEzY2RmZCIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNDgzMzJmZTY2N2JjNTFhYzRhNTFiYTBlZmU3MzQ0NDFjOTBkZWY1NWM2MGEyNmQ3ZGIyNzVlY2JiY2Y0MmYxNSIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiY2VmMWU4ZmQxMThmNzdhNjI2MDY3NDBkNmE3MzM2OWYyNDdiYTk3MGE1YmEyOGQ2ZTc4Y2NmNGNlNGQxNmQwMCIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiM2FiMTcyNjQxOWQ3ZGVhZDlhZmM4OGUwMzI3NTNkY2E3NTVhYTFjMzljOTEzMDU4OGMxZDlkY2FhNThhNmRkNiJ9"
         },
         {
-          "resource": "repo://Widgets/WidgetHandler.lua#L237-L247",
+          "resource": "repo://Widgets/WidgetHandler.lua#L239-L249",
           "version": "repo-lines-v1:sha256:b3ff664be1fc1723e55b6a9da0374b3b682222a34b51efc20c2f693aa67b3088:eyJzZWxlY3RlZExpbmVDb3VudCI6MTEsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjBmZDE4ODg1ZGM3MDZjYTZlNWE5NTdlODRjMDQ5MzIzYjFkY2Y0YzU3NDNhZGY2YWJlMjU5MmZjOTE4YTVjYTQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImRmOTQ1MzEyYTQyZGFlNDczYzIyNjkzOTk4YjYxYWIyYWI2ZjczZDc4OWU5MTk5YjQ3ZDUyMWY5MjQ0NGIyZjMifQ"
         }
       ]
@@ -177,7 +177,7 @@
       "statement": "A trigger-based custom style whose IsEnabled script returns false is removed from ScriptsByCustomStyle, and toggling Never for a script-triggered custom style calls UpdateSpecial although it has no trigger value.",
       "evidence": [
         {
-          "resource": "repo://Options.lua#L8758-L8770",
+          "resource": "repo://Options.lua#L8778-L8790",
           "version": "repo-lines-v1:sha256:cbec55f10b38d075f35d99dd9bce844ec7c54e35248ddc50a24534eba90d711a:eyJzZWxlY3RlZExpbmVDb3VudCI6MTMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjAxYmE0NzE5YzgwYjZmZTkxMWIwOTFhN2MwNTEyNGI2NGVlZWNlOTY0ZTA5YzA1OGVmOGY5ODA1ZGFjYTU0NmIiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImFlYjk1MWYyODZmMjMxNTA3ZWZiNDQ1MjY3ZGYyOThiZjk1NTc1ZTdiYmFiMjEyZTFiNGUyZTUxMDk2ZjgxYjUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImZmYTA1NTYyODZkYmMzYjBmYTA4MDA4ZDJlNWE1MTIyYTBjMzNkMDBiMTk3ODQ0YzI1MTVlNmNmMzQ4NDIzNTUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImIwZTJmNmExY2JmNzU4ZGEzNzQwYTM4MDc3NTVhZjE3ZWFmNDE1YWJmNmUyMmI2ZTM4ZTNmNDM4NDFlMjEyYmQifQ"
         },
         {
@@ -189,6 +189,6 @@
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-28T19:52:11.033Z"
+    "at": "2026-11-01T21:40:35.765Z"
   }
 }

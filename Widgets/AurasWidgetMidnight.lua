@@ -1343,7 +1343,7 @@ function Widget:UpdateSettings()
   -- code path immediately instead. Safe to call directly, unlike ReapplyLiveAuraButtonSettings above -
   -- these are the same AuraContainer group-config setters (SetAuraGroupFilterString/
   -- CandidateFilters/etc.) already called from plain addon code on every OnUnitAdded/target-change,
-  -- including mid-combat (that's the widget's whole reason for existing - see §1) - so no
+  -- including mid-combat (that's the widget's whole reason for existing) - so no
   -- DenyTaintedAccessWhenAurasAreSecret risk here, unlike per-AuraButton Set* calls issued outside
   -- Blizzard's securecallfunction wrapper.
   self:UpdateAllFrames()

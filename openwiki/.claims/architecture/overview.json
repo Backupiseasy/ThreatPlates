@@ -1,13 +1,13 @@
 {
   "schemaVersion": 1,
-  "pageVersion": "sha256:afb3dfcbbf3594a35bce0e7260c353b9580257cc936b1c7da248a8ecb48f1719",
+  "pageVersion": "sha256:165481118c618d0584d0f485e0787441a03dc4bdd1c66d0a71bfdad47148b9bb",
   "claims": [
     {
       "id": "claim_d6b819b4872f4d918bfded7d43dc9f59",
       "statement": "The TOC defines the load order: libraries and locales, ThreatPlates.xml, Init.lua, Debug/Compatibility/Localization, EventService, CVarsManager, Media, Constants, Modules, Elements, WidgetHandler, Nameplate.lua, Database, Addon, Commands, Options, then Styles and Widgets.",
       "evidence": [
         {
-          "resource": "repo://TidyPlates_ThreatPlates.toc#L32-L57",
+          "resource": "repo://TidyPlates_ThreatPlates.toc#L41-L66",
           "version": "repo-lines-v1:sha256:1b1d854ccd03ab687efd23e7c1941685f3d123b1e72157ee367f11f52864edf0:eyJzZWxlY3RlZExpbmVDb3VudCI6MjYsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6ImE4NTc2Y2UzM2UwYTkxNzdiMGIzODY0YjZlN2Q3MjYzNmE1MDZiNWExYjJhNzEyMWRlNmVkYjEyNGNiMTM3OTYiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6ImZiODI5NGMyNmMyZDZlYjg3ZWM2M2UyZWE1MTA1ZTY5ODg2Zjc4YTQzZTI1ZTg3MWYwNmRiNDNkZjI3M2IzZGEiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImRjZDVkNGRlODI3NzYyYmUzZTk1MjQ4ZTRiYzdkZmE1M2Q3NmFjOWIwYmJmZmY4NDQ2NTgyZGM2NjFlNzViNTMiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjowLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImUzYjBjNDQyOThmYzFjMTQ5YWZiZjRjODk5NmZiOTI0MjdhZTQxZTQ2NDliOTM0Y2E0OTU5OTFiNzg1MmI4NTUifQ"
         }
       ]
@@ -35,7 +35,7 @@
           "version": "repo-lines-v1:sha256:564ff7fe909e304981826cde30183fd785d68b3a23b9188be672d4981b3e1012:eyJzZWxlY3RlZExpbmVDb3VudCI6MSwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY0ZmY3ZmU5MDllMzA0OTgxODI2Y2RlMzAxODNmZDc4NWQ2OGIzYTIzYjkxODhiZTY3MmQ0OTgxYjNlMTAxMiIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiNTY0ZmY3ZmU5MDllMzA0OTgxODI2Y2RlMzAxODNmZDc4NWQ2OGIzYTIzYjkxODhiZTY3MmQ0OTgxYjNlMTAxMiIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiN2NkOGJmNDFlN2ViNzIzYjk4NzY2NGY2NDVkODRmYzVkYzQzZGQzNzUwOTVkZDM1NmUyOThiOGZiYmY3MDdjOSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiMzIwNGMzNmJkZmZhYTZlZDUzOTk0NTZjNDQwZDk5NWFlNjNlOGM2NDNkMTkxNTgwNzA1MjU2MWEwOWY0OGJiMyJ9"
         },
         {
-          "resource": "repo://Styles/Styles.lua#L527-L532",
+          "resource": "repo://Styles/Styles.lua#L530-L535",
           "version": "repo-lines-v1:sha256:47eefd68596dbd6e9b21dd816197323b35227fe9f2419c0fb8c17a716eca2dce:eyJzZWxlY3RlZExpbmVDb3VudCI6NiwiZmlyc3RTZWxlY3RlZExpbmVIYXNoIjoiZmMwNGVmODQyNWE3NzkwMDc5Y2M4Mjk5YzZlNWJlNjQ2NTRiZTY1MjI4ODNjYmIyYTZkNzliYjY4YWFmZjI1NyIsImxhc3RTZWxlY3RlZExpbmVIYXNoIjoiOTJkN2IxMjY1MmU3ZmUzNjI5OGM4ZjM4NWI3ZTZlZmM4ZDJjZjk5ZGMzZTdlODcwMTE0Yjg2N2YyNzUyNTQ4YyIsInByZWNlZGluZ0NvbnRleHRMaW5lQ291bnQiOjMsInByZWNlZGluZ0NvbnRleHRIYXNoIjoiNTY2ZTBlY2FkM2FiZTY0NTEzZmIwOWNiMDY1NTY1ZDRlN2NlNjEzZjUyN2E5YTU0MTI2YjIxOGNjZTZkZDMwNSIsImZvbGxvd2luZ0NvbnRleHRMaW5lQ291bnQiOjMsImZvbGxvd2luZ0NvbnRleHRIYXNoIjoiYzIzZTVlYmUzNjg0NWYxOTM0NTMzNmFkYWVmNDlkOTNjZjI0MmY3MDIwNzBlNmE5MDg2NWRjODkyMmIxOTBmZSJ9"
         }
       ]
@@ -89,7 +89,7 @@
       "statement": "When a style is applied, Styles.lua updates the Color, Transparency and Scaling modules, then all elements, then all enabled widgets, then the castbar.",
       "evidence": [
         {
-          "resource": "repo://Styles/Styles.lua#L470-L484",
+          "resource": "repo://Styles/Styles.lua#L473-L487",
           "version": "repo-lines-v1:sha256:332b5cf73d530989b0294973a4ce6ac52392efbad2205f018c6d1d19e2d0a25f:eyJzZWxlY3RlZExpbmVDb3VudCI6MTUsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ1MzFiM2RjOTQwYmM3ZWM1NDQ3NTkwMWQ0ODRmNDQ0MTc1NjhkNWZhOTkzNmQ4NWE5YzU3ZmYyZjU2NTRjNDQiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6ImI5YTlmNzlhMmM1MzI0MGU4OTcxZTlkZjA0ZTk5NWFkNjA3MjZkZTY5ZmE3MzRmMDY5NGJmNTE1M2E4MjM2YTIiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6IjhkNTc0YjQwMjVhNTg1ZDMzNTQ4NmU3OTlmMmM2NTNlZDQ3YTQ3Yzg4MGI1ZjcxY2E0MzhiNmI3NDc1Y2RmYmQifQ"
         }
       ]
@@ -99,14 +99,14 @@
       "statement": "HandlePlateCreated creates a TPFrame per Blizzard plate with visual, style and unit tables, then creates all elements and enabled widgets on it.",
       "evidence": [
         {
-          "resource": "repo://Nameplate.lua#L1080-L1122",
-          "version": "repo-lines-v1:sha256:cb7553465b7c59ac42b19f164631bc8d8c83cd9cac47526cd8dcbce759335749:eyJzZWxlY3RlZExpbmVDb3VudCI6NDMsImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMjcxZTljNGFmMGIzYzUyZTMxYzNhNjlhNjAxZmM4OTU5MTcyNDg5NjE4YjVhMzJlMTJjODI5MTdhMzcyMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6ImVjNzI1YWQ2YzNmZjJlNGY1ZGY3NTI3MmVmMzhhYjIxZTFiMGE3MGI5YmE4YjBjOTI2MGZiNGI2ZDBhODk2ZDQifQ"
+          "resource": "repo://Nameplate.lua#L1146-L1214",
+          "version": "repo-lines-v1:sha256:c9163b71a299a60aa25554c20e986d4506823ee3436f05511157b4c275e81eec:eyJzZWxlY3RlZExpbmVDb3VudCI6NjksImZpcnN0U2VsZWN0ZWRMaW5lSGFzaCI6IjNhMjcxZTljNGFmMGIzYzUyZTMxYzNhNjlhNjAxZmM4OTU5MTcyNDg5NjE4YjVhMzJlMTJjODI5MTdhMzcyMjAiLCJsYXN0U2VsZWN0ZWRMaW5lSGFzaCI6IjQ4MzMyZmU2NjdiYzUxYWM0YTUxYmEwZWZlNzM0NDQxYzkwZGVmNTVjNjBhMjZkN2RiMjc1ZWNiYmNmNDJmMTUiLCJwcmVjZWRpbmdDb250ZXh0TGluZUNvdW50IjozLCJwcmVjZWRpbmdDb250ZXh0SGFzaCI6IjU2NmUwZWNhZDNhYmU2NDUxM2ZiMDljYjA2NTU2NWQ0ZTdjZTYxM2Y1MjdhOWE1NDEyNmIyMThjY2U2ZGQzMDUiLCJmb2xsb3dpbmdDb250ZXh0TGluZUNvdW50IjozLCJmb2xsb3dpbmdDb250ZXh0SGFzaCI6Ijc0OTIxM2JmN2Y4ODg4YTIwZDUzMTk5YWI2NTJhMjA4NWEyMDE5ZjViNzlhMjg1YTcwYjZmYzE2YzQ3MmJmMDEifQ"
         }
       ]
     }
   ],
   "verification": {
     "by": "openwiki/0.7.2",
-    "at": "2026-10-25T18:59:51.751Z"
+    "at": "2026-11-01T19:07:55.527Z"
   }
 }
