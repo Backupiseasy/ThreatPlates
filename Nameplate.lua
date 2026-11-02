@@ -2216,8 +2216,6 @@ end
 -- Returns true if the stale entry was removed.
 local function RemoveStalePlateForUnit(unitid)
   if PlatesByUnit[unitid] and not GetNamePlateForUnit(unitid) then
-    -- TEMPORARY (feature/nameplate-lifecycle, P4): shows whether missed REMOVEDs actually occur. Remove before release.
-    Addon.Logging.Debug("Missed NAME_PLATE_UNIT_REMOVED caught up for", unitid, "-", PlatesByUnit[unitid]:GetName())
     Addon:NAME_PLATE_UNIT_REMOVED(unitid)
     return true
   end
@@ -2265,7 +2263,7 @@ end
 -- so only actually react when something relevant changed (mirrors Plater's UNIT_FLAGS gate:
 -- reaction crossing a hostile/neutral/friendly boundary, attackability changing, or the plate not
 -- being properly active yet). Reacting unconditionally on every firing would collide with other
--- in-progress per-plate state (e.g. an interrupt hold, see Source/Docs/CastbarInterrupts.md) far
+-- in-progress per-plate state (e.g. an interrupt hold, see openwiki/nameplates/castbar.md) far
 -- more often than warranted.
 function Addon:UNIT_FLAGS(unitid)
   if RemoveStalePlateForUnit(unitid) then return end

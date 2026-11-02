@@ -219,8 +219,8 @@ on Retail/Midnight.
   entry in the `UNIT_FACTION("player")` loop over `PlatesByUnit`. Clearing the current key during a `pairs` traversal
   is allowed in Lua. No changelog bullet of its own (covered by the shared 13.4.0 entry). CLAUDE.md "Nameplate
   lifecycle" is updated.
-- **Result of the temporary debug message**: Retail BG (2026-11-01): no missed `REMOVED` caught up in one session.
-  Keep watching in further sessions (arena/solo shuffle) before removing it.
+- **Result of the temporary debug message**: Retail BG (2026-11-01): no missed `REMOVED` caught up in several
+  sessions, and no message in further tests. The debug message was removed (2026-11-01); the recovery itself stays.
 
 ### P5: Handle `UNIT_CLASSIFICATION_CHANGED` — IMPLEMENTED, functional test not easily possible
 
@@ -767,5 +767,5 @@ Temporary diagnostics added during testing. They only print in unpackaged/source
 `Addon.DEBUG`), but must be removed before the branch is merged or released. Each is marked `TEMPORARY` in the code
 (`grep -n "TEMPORARY" *.lua`).
 
-- [ ] `Nameplate.lua`, `RemoveStalePlateForUnit` (P4): `Addon.Logging.Debug("Missed NAME_PLATE_UNIT_REMOVED caught up
+- [x] `Nameplate.lua`, `RemoveStalePlateForUnit` (P4), removed: `Addon.Logging.Debug("Missed NAME_PLATE_UNIT_REMOVED caught up
       for", ...)`. Shows whether missed `REMOVED` events actually occur. Note the result in P4 before removing it.
