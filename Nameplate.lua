@@ -995,8 +995,6 @@ local function FrameOnUpdate(plate, elapsed)
     return
   end
 
-  tp_frame:SetFrameLevel(plate:GetFrameLevel())
-
   --    for i = 1, #PlateOnUpdateQueue do
   --      PlateOnUpdateQueue[i](plate, tp_frame.unit)
   --    end
@@ -1146,6 +1144,9 @@ end
 local	function HandlePlateCreated(plate)
   local tp_frame = _G.CreateFrame("Frame",  "ThreatPlatesFrame" .. GetNameForNameplate(plate), plate, BackdropTemplate)
   tp_frame:EnableMouse(false)
+  -- Nameplates have consecutive frame levels, but the elements of a Threat Plate span several levels.
+  -- Flattening renders the plate as one layer, so that elements of different plates cannot interleave.
+  tp_frame:SetFlattensRenderLayers(true)
 
   tp_frame.Parent = plate
   plate.TPFrame = tp_frame

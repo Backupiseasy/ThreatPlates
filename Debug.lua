@@ -190,3 +190,128 @@ Addon.Debug.PrintCaches = function()
 		print ("  " .. k .. ":", v)
 	end
 end
+
+--------------------------------------------------------------------------------------------------
+-- Frame level monitor
+---------------------------------------------------------------------------------------------------
+
+-- Reports active Threat Plates whose frame levels or strata differ from what the addon set, and a target
+-- that is not on the highest frame level. It cannot detect if plates actually cover each other: the draw
+-- order cannot be read in Lua and position queries on nameplate frames are not allowed (see CLAUDE.md).
+local FRAME_LEVEL_MONITOR_INTERVAL = 0.5
+
+local FrameLevelMonitor
+
+-- Only shown frames are checked, as a hidden element keeps its levels until the next style update.
+local function CheckFrameLayering(problems, name, frame, tp_frame, expected_offset, expected_strata)
+  if not frame or not frame:IsShown() then return end
+
+  local offset = frame:GetFrameLevel() - tp_frame:GetFrameLevel()
+  if offset ~= expected_offset then
+    problems[#problems + 1] = name .. " offset " .. offset .. " instead of " .. expected_offset
+  end
+
+  local strata = frame:GetFrameStrata()
+  if strata ~= expected_strata then
+    problems[#problems + 1] = name .. " strata " .. strata .. " instead of " .. expected_strata
+  end
+end
+
+local function GetPlateLayeringProblem(tp_frame)
+  local db = Addon.db.profile
+  local strata = db.Appearance.FrameStrata
+  local healthbar_over_castbar = db.settings.castbar.FrameOrder == "HealthbarOverCastbar"
+  local visual = tp_frame.visual
+  local problems = {}
+
+  CheckFrameLayering(problems, "Healthbar", visual.Healthbar, tp_frame, (healthbar_over_castbar and 5) or 4, strata)
+  CheckFrameLayering(problems, "Castbar", visual.Castbar, tp_frame, (healthbar_over_castbar and 2) or 5, strata)
+  CheckFrameLayering(problems, "Auras", tp_frame.widgets.Auras, tp_frame, (db.AuraWidget.FrameOrder == "HEALTHBAR_AURAS" and 1) or 9, strata)
+
+  if tp_frame:GetFrameStrata() ~= strata then
+    problems[#problems + 1] = "tp_frame strata " .. tp_frame:GetFrameStrata() .. " instead of " .. strata
+  end
+
+  return (#problems > 0 and table.concat(problems, ", ")) or nil
+end
+
+-- A problem must exist in two consecutive checks to ignore short-lived states, e.g., while a plate is updated.
+local function UpdateProblem(key, problem, details)
+  if not problem then
+    FrameLevelMonitor.Suspected[key], FrameLevelMonitor.Reported[key] = nil, nil
+  elseif FrameLevelMonitor.Suspected[key] ~= problem then
+    FrameLevelMonitor.Suspected[key] = problem
+  elseif FrameLevelMonitor.Reported[key] ~= problem then
+    FrameLevelMonitor.Reported[key] = problem
+    FrameLevelMonitor.Problems = FrameLevelMonitor.Problems + 1
+    Print("Frame levels:", key, "=>", problem, details or "")
+  end
+end
+
+local function CheckFrameLevels()
+  local highest_level, highest_plate = -1, nil
+
+  for _, tp_frame in Addon:GetActiveThreatPlates() do
+    local plate = tp_frame.Parent
+    local level = plate:GetFrameLevel()
+    if Addon.IsSecretValue(level) then return end
+
+    if level > highest_level then
+      highest_level, highest_plate = level, plate
+    end
+
+    UpdateProblem(plate:GetName(), GetPlateLayeringProblem(tp_frame))
+  end
+
+  local target_plate = C_NamePlate.GetNamePlateForUnit("target")
+  local target_problem
+  if target_plate and target_plate.TPFrame and target_plate.TPFrame.Active and target_plate ~= highest_plate then
+    target_problem = "not on the highest frame level"
+  end
+  UpdateProblem("Target", target_problem, target_problem and
+    (target_plate:GetName() .. " " .. target_plate:GetFrameLevel() .. " < " .. highest_plate:GetName() .. " " .. highest_level))
+
+  FrameLevelMonitor.Checks = FrameLevelMonitor.Checks + 1
+end
+
+local function PrintFrameLevelSummary()
+  local levels = {}
+  for _, tp_frame in Addon:GetActiveThreatPlates() do
+    levels[#levels + 1] = tp_frame.Parent:GetFrameLevel()
+  end
+  table.sort(levels)
+
+  local smallest_gap
+  for i = 2, #levels do
+    local gap = levels[i] - levels[i - 1]
+    smallest_gap = (smallest_gap and math.min(smallest_gap, gap)) or gap
+  end
+  Print("Frame levels: active plates =", #levels, ", levels =", levels[1], "-", levels[#levels], ", smallest gap =", smallest_gap)
+
+  local target_plate = C_NamePlate.GetNamePlateForUnit("target")
+  local tp_frame = target_plate and target_plate.TPFrame
+  if tp_frame then
+    Print("Frame levels: target flattens render layers: plate =", target_plate:GetEffectivelyFlattensRenderLayers(),
+      ", tp_frame =", tp_frame:GetEffectivelyFlattensRenderLayers())
+  end
+end
+
+Addon.Debug.ToggleFrameLevelMonitor = function()
+  if FrameLevelMonitor then
+    FrameLevelMonitor.Ticker:Cancel()
+    Print("Frame levels: monitor stopped, checks =", FrameLevelMonitor.Checks, ", problems =", FrameLevelMonitor.Problems)
+    FrameLevelMonitor = nil
+    return
+  end
+
+  FrameLevelMonitor = {
+    Ticker = C_Timer.NewTicker(FRAME_LEVEL_MONITOR_INTERVAL, CheckFrameLevels),
+    Suspected = {},
+    Reported = {},
+    Checks = 0,
+    Problems = 0,
+  }
+
+  Print("Frame levels: monitor started")
+  PrintFrameLevelSummary()
+end
