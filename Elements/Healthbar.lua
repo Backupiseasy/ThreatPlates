@@ -508,6 +508,26 @@ end
 function Element.UpdateStyle(tp_frame, style, plate_style)
   local healthbar, healthbar_style = tp_frame.visual.Healthbar, style.healthbar
 
+  -- Must also be done for styles without a healthbar, as the name, status text, and threat glow depend on it
+  local frame_level
+  if Addon.db.profile.settings.castbar.FrameOrder == "HealthbarOverCastbar" then
+    frame_level = tp_frame:GetFrameLevel() + 5
+  else
+    frame_level = tp_frame:GetFrameLevel() + 4
+  end
+  healthbar:SetFrameLevel(frame_level)
+  if Addon.WOW_FEATURE_ABSORBS then
+    healthbar.AbsorbStatusBar:SetFrameLevel(frame_level + 1)
+    if Addon.HAS_MIDNIGHT_API and healthbar.OvershieldBar then
+      healthbar.OvershieldBar:SetFrameLevel(frame_level + 1)
+    end
+  end
+  healthbar.Border:SetFrameLevel(frame_level - 1)
+  tp_frame.visual.EliteBorder:SetFrameLevel(frame_level)
+  tp_frame.visual.ThreatGlow:SetFrameLevel(frame_level - 1)
+
+  tp_frame.visual.textframe:SetFrameLevel(frame_level)
+
   if plate_style == "None" or not healthbar_style.show then
     healthbar:Hide()
     return
@@ -577,25 +597,6 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
   FontUpdateText(healthbar, healthbar.TargetUnit, db_target_unit)
   FontUpdateTextSize(healthbar, healthbar.TargetUnit, db_target_unit)
   healthbar.TargetUnit:SetShown(healthbar.TargetUnit:GetText() ~= nil and db_target_unit.Show)
-
-  local frame_level
-  if Addon.db.profile.settings.castbar.FrameOrder == "HealthbarOverCastbar" then
-    frame_level = tp_frame:GetFrameLevel() + 5
-  else
-    frame_level = tp_frame:GetFrameLevel() + 4
-  end
-  healthbar:SetFrameLevel(frame_level)
-  if Addon.WOW_FEATURE_ABSORBS then
-    healthbar.AbsorbStatusBar:SetFrameLevel(frame_level + 1)
-    if Addon.HAS_MIDNIGHT_API and healthbar.OvershieldBar then
-      healthbar.OvershieldBar:SetFrameLevel(frame_level + 1)
-    end
-  end
-  border:SetFrameLevel(frame_level - 1)
-  tp_frame.visual.EliteBorder:SetFrameLevel(frame_level)
-  tp_frame.visual.ThreatGlow:SetFrameLevel(frame_level - 1)
-
-  tp_frame.visual.textframe:SetFrameLevel(frame_level)
 
   -- Absorbs are hidden for styles without healthbar (see UpdateAbsorbs), so they must be re-rendered when the
   -- nameplate switches back to the healthbar view (e.g., when the unit is targeted).

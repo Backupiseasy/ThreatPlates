@@ -44,6 +44,19 @@ function Widget:Create(tp_frame)
   widget_frame.Highlight:SetFrameLevel(tp_frame:GetFrameLevel() + 15)
   widget_frame.HighlightStop = Addon.LibCustomGlow.PixelGlow_Stop
 
+  -- A glow on the castbar is only anchored to it, so it must be shown and hidden together with the castbar
+  local castbar = tp_frame.visual.Castbar
+  castbar:HookScript("OnShow", function()
+    if widget_frame.HighlightOnCastbar then
+      widget_frame.Highlight:Show()
+    end
+  end)
+  castbar:HookScript("OnHide", function()
+    if widget_frame.HighlightOnCastbar then
+      widget_frame.Highlight:Hide()
+    end
+  end)
+
   widget_frame.Icon = IconCreateIcon(self, widget_frame) 
   widget_frame.Icon:SetAllPoints()
 
@@ -159,6 +172,8 @@ function Widget:OnUnitAdded(widget_frame, unit)
   local glow_highlight = unique_setting.Effects.Glow
   local glow_frame = glow_highlight.Frame
 
+  widget_frame.HighlightOnCastbar = false
+
   if glow_frame == "None" then
     widget_frame.Highlight:Hide()
     return
@@ -172,7 +187,7 @@ function Widget:OnUnitAdded(widget_frame, unit)
     anchor_frame = visual.Healthbar.Border
     -- For healthbar, the Border glow should be shown above the healthbar (border is -1 framelevel)
     frame_level_offset = (glow_highlight.Type == "Button" and 1) or 0
-  elseif glow_frame == "Castbar" and style.Castbar.show then
+  elseif glow_frame == "Castbar" and style.castbar.show then
     anchor_frame = visual.Castbar.Border
   elseif glow_frame == "Icon" and show_icon then
     anchor_frame = widget_frame
@@ -192,7 +207,12 @@ function Widget:OnUnitAdded(widget_frame, unit)
 
     widget_frame.HighlightStop = Addon.LibCustomGlow[CUSTOM_GLOW_FUNCTIONS[glow_highlight.Type][2]]
 
-    widget_frame.Highlight:Show()
+    if glow_frame == "Castbar" then
+      widget_frame.HighlightOnCastbar = true
+      widget_frame.Highlight:SetShown(visual.Castbar:IsShown())
+    else
+      widget_frame.Highlight:Show()
+    end
   else
     widget_frame.HighlightStop(widget_frame.Highlight)
     widget_frame.Highlight:Hide()
