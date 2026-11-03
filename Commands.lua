@@ -120,6 +120,8 @@ local function ChatCommandDebug(cmd_list)
 		end
 	elseif command == "cache" then
 		Addon.Debug.PrintCaches()
+	elseif command == "frame-levels" then
+		Addon.Debug.ToggleFrameLevelMonitor()
 	elseif command == "debug" then
 		local component_name = cmd_list[2]
 		if not component_name then return end
