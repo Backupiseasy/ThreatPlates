@@ -388,9 +388,12 @@ with `/tptp frame-levels`. The monitor gets the checks for each step's frames in
 4. **Castbar container.** Same for the castbar, including the glow slot; replace the four `castbar:GetParent()` uses
    (`Castbar.lua`, lines 91, 105, 427, 429). The castbar frame order setting then only sets the castbar container's
    level.
-5. **Widget sub-elements.** Set cooldowns, text frames and highlights explicitly with the widget offsets, including
-   Boss Mods (own text frame like the Auras widget) and Resource. Fix the comment/code conflict in
-   `Addon.CreateCooldown`.
+5. **Widget sub-elements.** Set cooldowns, text frames and highlights explicitly with the widget offsets, including Boss Mods
+   (own text frame like the Auras widget) and Resource. Fix the comment/code conflict in `Addon.CreateCooldown`.
+   Set the level of Blizzard's widget container in `WidgetContainerAcquire` to the widget band, analogous to
+   Blizzard's own nameplate, where it is directly above the healthbar (D-12). Its own widget frames keep their offsets
+   relative to it, so measure the highest level inside it (`GetHighestFrameLevel(true)` where available) to make sure
+   it stays within the band.
 6. **Auras sub-elements.** Legacy and Midnight widget, both frame orders, with the Auras offsets. Set the Midnight
    aura buttons' levels only if step 0 shows they are not relative to the container.
 7. **Target/Focus Art and Unique Icon.** Target/Focus Art: levels from the healthbar offsets, also in Headline View
