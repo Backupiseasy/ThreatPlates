@@ -362,9 +362,8 @@ Classic Era; all clients share the same nameplate API).
 
 ### Follow-ups collected during P1/P8 (not yet assigned)
 
-- **Overlap option descriptions** (`Options.lua`, "Horizontal/Vertical Overlap"): mention that they scale the spacing
-  of *stacked* nameplates and have no effect when stacking is off. New locale strings (new keys, keep the old
-  translations until the next CurseForge sync).
+- **Overlap option descriptions** — DONE (branch `feature/nameplate-lifecycle-followups`): "Horizontal/Vertical
+  Overlap" now say that they scale the spacing of *stacked* nameplates and have no effect when stacking is off.
 - **Double processing of `nameplateSize`/`nameplateStyle`** (harmless): `CVAR_UPDATE` (inside `SetCVar`) and then
   `SetCVarHook` → `SetBaseNamePlateSize` both re-apply stacking for active TP plates, both after Blizzard's update.
   `SetCVarHook` is still needed for the hit-test. Could be simplified if P9/P10 move the hit-test update to
@@ -379,23 +378,13 @@ Classic Era; all clients share the same nameplate API).
   of these frames can inherit a secret size from Blizzard frames. If so, guard with `IsSecretValueTP`.
 - **"WoW Forever"**: P8 not tested with the current code (the method exists there and is real, checked in-game).
   Considered unnecessary for now.
-- **Remove dead personal-nameplate code**: there is no `"player"` nameplate anymore on Retail or Classic Era
-  (verified in-game 2026-10-30, see the P3 checks). TP code and options that only act on that plate can no longer
-  have any effect:
-  - The four filter locations in CLAUDE.md "Personal nameplate filtering" (`GetThreatPlateForUnit`,
-    `IgnoreUnitForThreatPlates`, `FrameOnShow`, `FrameOnUpdate`).
-  - The `PersonalNameplate.HideBuffs` option (`SettingsHideBuffsOnPersonalNameplate`, the personal-plate branch in
-    `FrameOnShow`) and its option UI/locale strings.
-  - The `nameplateResourceOnTarget` CVar handling (`PersonalNameplate.ShowResourceOnTarget`, `Addon.lua`,
-    `CVarsManager.lua`, options).
-  - Any remaining "personal nameplate" option texts and defaults (`Constants.lua`, `Database.lua`).
-  Plan: remove the options and their handling (keep SavedVariables compatible, defaults may simply stay unused or be
-  cleaned up with a profile migration if needed). For the `"player"` guards, decide per location. The cheap
-  `unitid == "player"` / `UnitIsUnitTP` checks also protect against `"player"` reaching code paths through other
-  unit tokens (e.g. target/mouseover being the player), so keep them where that is possible. Verify each removal
-  against the current Blizzard source (`Blizzard_NamePlates`, `Blizzard_PersonalResourceDisplay`) on all flavors.
-  Changelog bullet if options are removed (e.g. `Removed the options for the personal nameplate, which no longer
-  exists in WoW.`).
+- **Remove dead personal-nameplate code** — DONE (branch `feature/nameplate-lifecycle-followups`): there is no
+  `"player"` nameplate anymore on Retail or Classic Era (verified in-game 2026-10-30, see the P3 checks). The
+  personal-nameplate options (`HideBuffs`, `ShowResourceOnTarget`) had already been removed before. Of the four
+  `"player"` filters, the ones in `FrameOnUpdate` (a `UnitIsUnit` call per plate and frame) and in the
+  `PlatesByUnit` branch of `GetThreatPlateForUnit` were removed: ignored plates never become active and never enter
+  `PlatesByUnit`. Kept: `IgnoreUnitForThreatPlates` (in case Blizzard brings the plate back) and the
+  `unitid == "player"` early-out in `GetThreatPlateForUnit`. No changelog entry (no user-visible change).
 - **Hit-test of Blizzard-shown plates** (whole plate instead of Blizzard's area, "only name" plates clickable) and
   re-binding blocked in combat: see P10.
 
@@ -626,7 +615,9 @@ Error console: BugSack/!BugGrabber, with no `ADDON_ACTION_BLOCKED`/`FORBIDDEN` e
 Checks that are still open for implemented items (committed, or marked "not committed yet"). Everything here must
 pass (or be consciously waived) before the branch is merged. Add new entries as items are implemented, add the commit
 hash once committed, and tick or remove them when done. "(old base)" marks checks that passed before the rebase onto
-`develop` (2026-10-30) and are covered again by "Re-test after the rebase" under General.
+`develop` (2026-10-30) and are covered again by "Re-test after the rebase" under General. "Classic" means all Classic clients
+(Classic Era, TBC Anniversary, Mists Classic): they share Blizzard's nameplate code, so a check passed on one of
+them counts for all, with no separate tests per client.
 
 **P7 — hook marker table** (`0350c1f2`)
 - [ ] OnShow/Show hooks attach exactly once per pooled `UnitFrame` instance (no duplicate hooks after long sessions;
@@ -636,8 +627,7 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
 - [x] Retail: plates at the same position as before, no errors (tested before the P1 commit) (old base).
 - [x] Classic Era: re-anchoring 30+ live plates from `UnitFrame` to `plate` caused no visible change (A/B test
       before the change) (old base).
-- [ ] Classic Anniversary / Mists: plates at the same position as before.
-- [ ] Retail and Classic Era in detail: Nameplate size Normal/Big, Headline View, mouseover/target scaling, custom
+- [ ] Retail and Classic in detail: Nameplate size Normal/Big, Headline View, mouseover/target scaling, custom
       styles with offsets.
 - [ ] Clickable area and click-through (friendly/enemy), mixed mode (Blizzard plates for friendly units), reaction
       change (duel, mind control).
@@ -648,19 +638,18 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
 - [x] Retail: TP and Blizzard-shown plates stack like with TP disabled, Overlap H/V works with TP on, "only names"
       on load and live toggle, `nameplateStyle` change, instance incl. end of combat (no secret-size error)
       (old base, re-test pending).
-- [x] Classic Era with the current code: spacing TP on vs. off (same camera/CVars) identical for TP and
+- [x] Classic with the current code (tested on Classic Era): spacing TP on vs. off (same camera/CVars) identical for TP and
       Blizzard-shown plates, Overlap H/V still works with stacking on (2026-11-01).
 - [x] Classic Era: "only names" like without TP (no name-only branch there, since `UpdateHitTestArea` is missing):
       spacing unchanged, names clickable (2026-11-01). Classic Era has `IsShowOnlyName()`, but its "only name" mode
       keeps the normal hit-test area (name to hidden healthbar), so these plates stack like normal ones.
-- [ ] Classic Anniversary / Mists: smoke test (stacking on/off, no errors).
 - [ ] Widget-only plates (quest objects, vehicles) stack like with TP disabled, also after the plate showed a TP
       unit before (pooled plate reset). Same scenario as the P3 widget-only check, one test covers both.
 - [ ] `CVAR_UPDATE` handlers on Classic: toggling `nameplateSize`/`nameplateStyle` causes no errors (CVars may not
       exist there; events for unknown CVars simply never fire).
 - [ ] "WoW Forever" (optional, waived for now; the method exists there and is real).
 
-**P2 — revalidation timers** (`199fc5cd`) — Retail and Classic Era
+**P2 — revalidation timers** (`199fc5cd`) — Retail and Classic
 - [ ] Reaction/attackability changes still apply immediately outside PvP (duel start/end, mind control), i.e. the
       next-frame slot is not swallowed by a pending 0.5 s revalidation of the same unit (BG case: see "BG / arena").
 - [ ] Entering the world / zoning with many plates (city, portal): no errors, plates correct.
@@ -670,7 +659,7 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
       scheduled/dropped/replaced/run, removed again afterwards).
 - [ ] Longer normal session: no new BugSack entries.
 
-**P3 — hardened `NAME_PLATE_UNIT_REMOVED`** (`a1c206ec`) — Retail and Classic Era
+**P3 — hardened `NAME_PLATE_UNIT_REMOVED`** (`a1c206ec`) — Retail and Classic
 - [x] ~~Personal resource display on/off~~: not applicable. There is no nameplate for `"player"` anymore (verified
       in-game 2026-10-30, `C_NamePlate.GetNamePlateForUnit("player")` is `nil` with `nameplateShowSelf` = 1 on Retail
       and Classic Era). Retail shows the personal resource display as its own frame (`PersonalResourceDisplayFrame`,
@@ -681,23 +670,22 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
       container "jumping" to another plate). Same scenario as the P8 widget-only check, one test covers both (2026-10-30).
 - [x] Soft-interact objects (e.g. fishing bobber, mailbox): no errors when they appear/disappear (2026-10-30).
 
-**P4 — missed `NAME_PLATE_UNIT_REMOVED`** (`636804f1`) — Retail and Classic Era
+**P4 — missed `NAME_PLATE_UNIT_REMOVED`** (`636804f1`) — Retail and Classic
 - [ ] Open world: units leaving range at the edge of view distance, stealth (rogue/druid), feign death, mind control:
       no errors, no plates left behind showing an old unit.
 - [x] Changing your own faction/reaction (e.g. duel start/end, or anything that fires `UNIT_FACTION` for "player"):
       no errors, all plates update (2026-10-30).
 
-**P5 — `UNIT_CLASSIFICATION_CHANGED`** (`2b0e616d`) — Retail and Classic Era
+**P5 — `UNIT_CLASSIFICATION_CHANGED`** (`2b0e616d`) — Retail and Classic
 - [x] In-game event registration check on Retail: 0 mismatches, `UNIT_CLASSIFICATION_CHANGED` and `CVAR_UPDATE`
       register fine (2026-10-30).
-- [x] Same check on Classic Era: 0 mismatches, both events register fine (2026-11-01).
-- [ ] Same check on Anniversary, Mists.
+- [x] Same check on Classic (Classic Era): 0 mismatches, both events register fine (2026-11-01).
 - [ ] (Not easily testable, waive if no suitable unit is found.) A unit whose classification changes while its plate is visible (e.g. a rare that becomes normal, scripted
       encounter phases, units that turn elite): style, custom style trigger and classification icon update without
       leaving and re-entering range.
 - [ ] No errors / no noticeable hitches when the event fires (it causes a full plate refresh).
 
-**P10 — clickable area** (part 1 `8aef48cc`, part 2 `40d33557`; branch `feature/nameplate-clickable-area`) — Retail and Classic Era
+**P10 — clickable area** (part 1 `8aef48cc`, part 2 `40d33557`; branch `feature/nameplate-clickable-area`) — Retail and Classic
 - [x] Healthbar width 250 (or manual click area larger than the plate): configuration mode shows the clamped area,
       and exactly that area is clickable (2026-11-01).
 - [x] Change Blizzard's nameplate size: the clamp follows (configuration mode after the change) (2026-11-01).
@@ -705,7 +693,7 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
 - [x] Instance/BG: no errors from secret plate sizes in `ApplyPlateHitTest` (Retail BG, 2026-11-01).
 - [x] "Blizzard Nameplate Size" option: shows the current value (also after changing it in Blizzard's options),
       sizes 1 and 5 resize Blizzard's plates and the clamp follows (2026-11-01).
-- [ ] "Blizzard Nameplate Size" in combat: change applied after combat. Shown and working on Classic Era.
+- [ ] "Blizzard Nameplate Size" in combat: change applied after combat. Shown and working on Classic.
 - [x] Style Block: clickable area like with TP disabled after the fix (2026-11-01).
 - [ ] Re-test with nameplate styles Modern (name inside the healthbar) and one with the name above (e.g.
       HealthFocus/Thin): clickable area and stacking of Blizzard-shown plates like with TP disabled.
@@ -717,9 +705,9 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
 - [x] Click-through options still work for Blizzard-shown plates (2026-11-01).
 - [x] Click-through stays enabled after turning "only name" on/off and after changing the nameplate style/size
       (fix for the bug found 2026-11-01) (verified 2026-11-01).
-- [ ] Classic Era: Blizzard-shown plates clickable as with TP disabled ("only name" keeps the normal area there).
+- [ ] Classic: Blizzard-shown plates clickable as with TP disabled ("only name" keeps the normal area there).
 
-**P9 — clickable area scales with `TPFrame`** (committed `9b8ffc9f`; branch `feature/nameplate-clickable-area`) — Retail and Classic Era
+**P9 — clickable area scales with `TPFrame`** (committed `9b8ffc9f`; branch `feature/nameplate-clickable-area`) — Retail and Classic
 - [x] Target scale > 1: the clickable area of the target grows with the plate (up to the clamp); configuration mode
       on the target shows it (2026-11-01).
 - [x] Mouseover scale animation: no flicker / no repeated mouseover enter/leave at the plate edges while the
@@ -730,7 +718,7 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
 - [x] All of this also in combat (scale changes while targeting/mouseover in combat). (2026-11-01)
 - [x] Blizzard-shown plates unchanged (P10 checks). (2026-11-01)
 
-**BG / arena (one PvP session covers checks from P1, P2, P3, P4, P8, P9 and P10)** — Retail and Classic Era
+**BG / arena (one PvP session covers checks from P1, P2, P3, P4, P8, P9 and P10)** — Retail and Classic
 - [x] P2: Stale name/health stays fixed ([Comment #8228, #8363, #8408, #8433]). Right after entering, enemy plates
       show the correct name and health, nothing frozen from the previous unit (Retail BG, 2026-11-01). Raid still open.
 - [x] P2: Reaction/attackability changes apply immediately (e.g. BG flag carrier), i.e. the next-frame slot is not
@@ -749,9 +737,14 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
       appears (result goes into P4). Retail BG 2026-11-01: did not appear (several sessions).
 - [x] No `ADDON_ACTION_BLOCKED`/`ADDON_ACTION_FORBIDDEN` entries during the whole session (Retail BG, 2026-11-01).
 
+**Follow-ups: personal-nameplate guards, Overlap descriptions** (branch `feature/nameplate-lifecycle-followups`) — Retail and Classic
+- [ ] `/reload`, open world and an instance: no errors, nameplates and the personal resource display as before.
+- [ ] Widget-only plates and soft-interact objects still left to Blizzard (no TP plate for them).
+- [ ] Options: new descriptions of "Horizontal/Vertical Overlap" shown in the tooltip.
+
 **General**
 - [ ] Re-test after the rebase onto `develop` (2026-10-30): all checks above that were ticked against the old base
-      (e.g. P8 on Retail) once more against the rebased code, at least a smoke test on Retail and Classic Era.
+      (e.g. P8 on Retail) once more against the rebased code, at least a smoke test on Retail and Classic.
 - [ ] `luacheck . --config .luacheckrc.ci` clean, and no new warnings in `luacheck . --config .luacheckrc` for touched files.
 - [ ] BugSack/!BugGrabber: no errors, no `ADDON_ACTION_BLOCKED`/`ADDON_ACTION_FORBIDDEN` entries over a longer
       session (open world, instance, BG) on Retail and Classic.

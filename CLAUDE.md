@@ -307,19 +307,18 @@ Central pub/sub for both real WoW events and internal TP events (`INTERNAL_EVENT
   subsequent event handler still finds valid unit data. (This is also why `NAME_PLATE_UNIT_REMOVED` clears the
   `PlatesByUnit["mouseover"]` stale reference before `wipe(unit)` — it used to nil-crash
   `Transparency.lua:GetTransparency` when `UPDATE_MOUSEOVER_UNIT` fired mid-recycling.)
-- **Personal nameplate filtering**: four locations filter the player's own nameplate; all must stay consistent.
-  Note (verified in-game 2026-10-30): current clients create no `"player"` nameplate at all
-  (`C_NamePlate.GetNamePlateForUnit("player")` is `nil` with `nameplateShowSelf` = 1 on Retail and Classic Era).
-  Retail's personal resource display is a separate frame (`PersonalResourceDisplayFrame`, parent `UIParent`), and
-  Classic doesn't load it. Removing the dead personal-nameplate code is a follow-up in
-  `Source/Docs/NameplateLifecyclePlan.md`. Until then:
-  1. `GetThreatPlateForUnit`: `unitid == "player"` (literal string guard).
-  2. `GetThreatPlateForUnit`: `Addon.UnitIsUnit("player", unitid)` — **not** redundant with #1:
-     `UnitIsUnit("player", unitid)` can return a secret value even with `"player"` as the first argument (a
-     real crash was observed with `unitid = "targettarget"` in a PvP/Encounter restriction context) — the safe
-     wrapper is required here.
-  3. `IgnoreUnitForThreatPlates`: gate for `NAME_PLATE_UNIT_ADDED` and `FrameOnShow` — uses `Addon.UnitIsUnit`.
-  4. `FrameOnUpdate`: `Addon.UnitIsUnit(plate.UnitFrame.unit or "", "player")`.
+- **No personal nameplate anymore**: current clients create no `"player"` nameplate at all (verified in-game
+  2026-10-30: `C_NamePlate.GetNamePlateForUnit("player")` is `nil` with `nameplateShowSelf` = 1 on Retail and
+  Classic Era). Retail's personal resource display is a separate frame (`PersonalResourceDisplayFrame`, parent
+  `UIParent`), and Classic doesn't load it. The former per-location filters were reduced to two guards:
+  1. `IgnoreUnitForThreatPlates` (`Addon.UnitIsUnit("player", unitid)`, gate for `NAME_PLATE_UNIT_ADDED` and
+     `FrameOnShow`): keeps TP away from a player nameplate should Blizzard bring it back. Ignored plates never get
+     `tp_frame.Active` and never enter `PlatesByUnit`, so `FrameOnUpdate` and the `PlatesByUnit` branch of
+     `GetThreatPlateForUnit` need no check of their own.
+  2. `GetThreatPlateForUnit`: `unitid == "player"`, a cheap early-out for unit events fired for the player.
+  Never call raw `UnitIsUnit("player", unitid)` in a boolean context: it can return a secret value even with
+  `"player"` as the first argument (crash observed with `unitid = "targettarget"` in a PvP/Encounter restriction
+  context).
 
   All clients share Blizzard's nameplate code, in which the personal resource display is a frame of its own
   (`PersonalResourceDisplayFrame`, mainline game types only) instead of a nameplate:

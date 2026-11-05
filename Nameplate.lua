@@ -396,9 +396,10 @@ function Addon:GetThreatPlateForUnit(unitid)
       return tp_frame
     end
   else
-    -- nameplate<N> tokens are stored in PlatesByUnit via NAME_PLATE_UNIT_ADDED.
+    -- nameplate<N> tokens are stored in PlatesByUnit via NAME_PLATE_UNIT_ADDED. It never contains the
+    -- player, as IgnoreUnitForThreatPlates filters it out there.
     local tp_frame = PlatesByUnit[unitid]
-    if tp_frame and tp_frame.Active and not UnitIsUnitTP("player", unitid) then
+    if tp_frame and tp_frame.Active then
       return tp_frame
     end
   end
@@ -880,6 +881,8 @@ end
 
 -- GameObjects (fishing bobber, Ring of Transference, ...) have nameplates too, which Blizzard uses for
 -- its soft-interact icon. Leave them completely to Blizzard.
+-- Current clients create no nameplate for the player (the personal resource display is a frame of its own), the
+-- check for "player" only keeps TP away from such a nameplate should Blizzard bring it back.
 local function IgnoreUnitForThreatPlates(unitid)
   return UnitIsUnitTP("player", unitid) or UnitNameplateShowsWidgetsOnly(unitid) or UnitIsGameObject(unitid)
 end
@@ -1005,11 +1008,9 @@ end
 
 -- Frame: self = plate
 local function FrameOnUpdate(plate, elapsed)
-  -- Skip nameplates not handled by TP: Blizzard default plates (if configured) and the personal nameplate
+  -- Skip nameplates not handled by TP: Blizzard default plates (if configured) and ignored units
   local tp_frame = plate.TPFrame
-  if not tp_frame.Active or UnitIsUnitTP(plate.UnitFrame.unit or "", "player") then
-    return
-  end
+  if not tp_frame.Active then return end
 
   --    for i = 1, #PlateOnUpdateQueue do
   --      PlateOnUpdateQueue[i](plate, tp_frame.unit)
@@ -1077,7 +1078,7 @@ local function GetAnchorForThreatPlateFrame(self)
     return visual.Healthbar, self
   elseif visual.NameText:IsShown() then
     return visual.NameText, self
-  else -- this could happen for personal nameplate which is not handled by TP
+  else -- neither healthbar nor name shown (e.g., style "Empty")
     return self, self
   end
 end
@@ -1932,7 +1933,7 @@ end
 -- Payload: { Name = "unitToken", Type = "string", Nilable = false },
 function Addon:NAME_PLATE_UNIT_ADDED(unitid)
   -- Player's personal nameplate:
-  --   This nameplate is currently not handled by Threat Plates - HandlePlateUnitAdded is not called on it, therefore plate.TPFrame.Active is nil
+  --   Current clients don't create one anymore. Should it come back, it is not handled by Threat Plates.
   -- Nameplates for GameObjects:
   --   There are some nameplates for GameObjects, e.g. fishing bobber, herbs or Ring of Transference in Oribos (with soft-targeting).
   --   They are not handled by Threat Plates (UnitIsGameObject), WoW shows its own nameplate with the soft-interact icon.
