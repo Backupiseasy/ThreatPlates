@@ -831,7 +831,7 @@ end
 -- like HitTestFrame) are anchored to plate itself ("CENTER" to "CENTER", set once in
 -- HandlePlateCreated), never to plate.UnitFrame: Blizzard pools its UnitFrames and hands a plate a
 -- different instance on every NAME_PLATE_UNIT_ADDED (plate.UnitFrame is nil in between), and the
--- protected hide path below reparents UnitFrame away. Anchoring to plate loses nothing, as
+-- hide path below reparents UnitFrame away. Anchoring to plate loses nothing, as
 -- NamePlateBaseMixin:AcquireUnitFrame always does UnitFrame:SetAllPoints(plate) (same code on
 -- Retail and all Classic clients). TPFrame and plate.UnitFrame are shown as mutual opposites -
 -- exactly one of them is visible for a given plate at a time, controlled by
@@ -841,42 +841,25 @@ end
 -- Acquire: NamePlateDriverFrame_AcquireUnitFrame is hooksecurefunc'd onto Blizzard's own
 -- NamePlateDriverFrame:AcquireUnitFrame (registered further below), which Blizzard calls whenever
 -- it assigns/reuses a UnitFrame instance for a plate. First time for a given unit_frame, this is
--- where we: hook OnShow (see Hide/Show below), and - on Midnight only - add the extra Show-method
--- watchdog. It's also called a second time, manually, from
+-- where we hook OnShow (see Hide/Show below). It's also called a second time, manually, from
 -- Addon:NAME_PLATE_UNIT_ADDED / ScheduleNameplateRevalidation, to cover the case where
--- plate.UnitFrame was still nil on the first call (Blizzard's own ADDED handler, which sets it,
--- hadn't necessarily run yet) - without that retry, this plate would never get the OnShow/Show
--- hooks attached and its Blizzard nameplate could stay visible for its entire lifetime.
+-- plate.UnitFrame was still nil on the first call (Blizzard assigns it only after
+-- driverFrame:AcquireUnitFrame returns) - without that retry, this plate would never get the
+-- OnShow hook attached.
 --
--- Hide/Show (SetShownBlizzardPlate, Midnight only - Classic just uses SetShown()): three cases,
--- driven by whether Blizzard's UnitFrame IsProtected() at the moment we need to hide it -
---   * show=true            - undo whichever of the two hide paths below was used: restore the
---                             saved parent/anchor if we reparented it away, Show()+SetAlpha(1).
---   * show=false, protected - reparent away (ClearAllPoints + SetParent(nil)) instead of
---                             Hide()/SetAlpha(0), because Blizzard's own secure code (aggro flash,
---                             fade animations - Arenas/Battlegrounds are in combat almost
---                             continuously) can silently revert either of those on a protected
---                             frame. The original parent is stashed in the weak-keyed
---                             BlizzardPlateOrigParent table so it isn't lost across repeat hides.
---   * show=false, otherwise - plain Hide() (confirmed safe against Plater's own, TWW-era,
---                             unchanged-through-current-Midnight OnRetailNamePlateShow - the taint
---                             restriction has only ever been about IsProtected() frames, not Hide()
---                             itself).
+-- Hide/Show (SetShownBlizzardPlate):
+--   * Modern engine (Addon.HAS_MIDNIGHT_API): show=false reparents UnitFrame to a hidden frame
+--     (anchors are kept), show=true reparents it back to its plate. Hide()/SetAlpha(0) on the
+--     UnitFrame itself would be reverted by Blizzard's own code (aggro flash, fade animations,
+--     pooling - arenas and battlegrounds are in combat almost continuously), while Show() calls on
+--     a frame with a hidden parent stay invisible. The only Blizzard code that reparents UnitFrame
+--     is NamePlateBaseMixin:AcquireUnitFrame (every NAME_PLATE_UNIT_ADDED), after which TP
+--     re-applies its decision anyway.
+--   * Classic: plain SetShown().
 --
--- Watchdogs: Blizzard's own code can re-show its plate after we hid it (aggro flash, pooling,
--- fade animations, ...) without going through any of our code, so two hooks re-assert our
--- decision whenever that happens - both ultimately call SetVisibilityOfBlizzardNameplate, which
--- re-derives the correct show/hide state and calls SetShownBlizzardPlate again:
---   * HookScript(unit_frame, "OnShow", FrameOnShow) - fires on a genuine hidden->shown transition
---     of the frame's own shown-flag. Covers the plain Hide() case above on its own.
---   * hooksecurefunc(unit_frame, "Show", ...) (Midnight only) - fires on every raw call to
---     :Show(), even when the frame's shown-flag never actually toggled. Needed specifically for
---     the reparented/protected case, where the shown-flag stays true the whole time it's "hidden"
---     (only its parent/anchor changed), so OnShow above would never fire there on its own.
---     Since this hooks :Show() itself, SetShownBlizzardPlate's own show=true branch guards its
---     Show() call on IsShown() first - otherwise that call would re-trigger this same hook and
---     recurse forever, the same reentrancy hazard the old SetAlpha-based version guarded with a
---     "locked" flag.
+-- Watchdog: HookScript(unit_frame, "OnShow", FrameOnShow) re-asserts TP's decision when the
+-- UnitFrame becomes visible without going through TP's code (e.g. a re-acquired pooled UnitFrame,
+-- or Blizzard's Show() on Classic).
 ---------------------------------------------------------------------------------------------------------------------
 
 -- GameObjects (fishing bobber, Ring of Transference, ...) have nameplates too, which Blizzard uses for
@@ -889,41 +872,32 @@ end
 
 local SetShownBlizzardPlate
 
--- Weak-keyed: the entry disappears on its own once Blizzard releases/GCs the frame.
-local BlizzardPlateOrigParent = setmetatable({}, { __mode = "k" })
-
--- Blizzard UnitFrames (pooled) that already have TP's OnShow/Show hooks installed. Kept outside the
+-- Blizzard UnitFrames (pooled) that already have TP's OnShow hook installed. Kept outside the
 -- frame itself so that no addon-owned key is written onto a (possibly secure) Blizzard frame.
--- Weak-keyed like BlizzardPlateOrigParent.
+-- Weak-keyed: the entry disappears on its own once Blizzard releases/GCs the frame.
 local HookedUnitFrames = setmetatable({}, { __mode = "k" })
 
--- The protected-frame branch below (unit_frame:IsProtected()) exists because plain Show()/Hide()/
--- SetShown() can be blocked by frame protection on the modern engine, not just on Midnight - see
--- Addon.HAS_MIDNIGHT_API in Init.lua and the "Use SetAlpha(0/1)..." rule in CLAUDE.md.
 if Addon.HAS_MIDNIGHT_API then
+  -- Parent for hidden Blizzard UnitFrames. Hide()/SetAlpha(0) on the UnitFrame itself would be reverted
+  -- by Blizzard's own code (aggro flash, fade animations, pooling - in arenas and battlegrounds almost
+  -- continuously, as players are in combat there) - Show() calls on a frame with a hidden parent stay
+  -- invisible. The anchors (SetAllPoints(plate) from AcquireUnitFrame) are kept, so restoring only needs
+  -- the parent. Same approach as Platynator.
+  local HiddenParent = _G.CreateFrame("Frame")
+  HiddenParent:Hide()
+
   SetShownBlizzardPlate = function(unit_frame, show)
     if show then
-      local orig_parent = BlizzardPlateOrigParent[unit_frame]
-      if orig_parent then
-        unit_frame:SetParent(orig_parent)
-        unit_frame:SetAllPoints(orig_parent)
-        BlizzardPlateOrigParent[unit_frame] = nil
+      local plate = unit_frame.GetNamePlateFrame and unit_frame:GetNamePlateFrame()
+      if plate and unit_frame:GetParent() ~= plate then
+        unit_frame:SetParent(plate)
       end
-      -- hooksecurefunc(unit_frame, "Show", ...) below re-triggers on this call too - guard on
-      -- IsShown() (already true by the time that hook runs a real Show()) to stop the recursion
-      -- after one harmless extra pass instead of looping forever.
       if not unit_frame:IsShown() then
         unit_frame:Show()
       end
       unit_frame:SetAlpha(1)
-    elseif unit_frame:IsProtected() then
-      if not BlizzardPlateOrigParent[unit_frame] then
-        BlizzardPlateOrigParent[unit_frame] = unit_frame:GetParent()
-      end
-      unit_frame:ClearAllPoints()
-      unit_frame:SetParent(nil)
-    else
-      unit_frame:Hide()
+    elseif unit_frame:GetParent() ~= HiddenParent then
+      unit_frame:SetParent(HiddenParent)
     end
   end
 else
@@ -989,9 +963,13 @@ local function FrameOnShow(UnitFrame)
   local unitid = UnitFrame.unit
   
   -- Hide nameplates that have not yet an unit added
-  if not unitid then 
-    -- ? Not sure if Hide() is really needed here or if even TPFrame should also be hidden here ...
-    SetShownBlizzardPlate(UnitFrame, false)
+  if not unitid then
+    -- On the modern engine, a UnitFrame hidden here (reparented away) would stay hidden, as Blizzard's later Show()
+    -- (CompactUnitFrame_UpdateVisible, after the unit is set) does not make it visible again - that would break
+    -- plates TP ignores. TP decides about the visibility in NAME_PLATE_UNIT_ADDED anyway.
+    if not Addon.HAS_MIDNIGHT_API then
+      SetShownBlizzardPlate(UnitFrame, false)
+    end
     return
   end
 
@@ -1034,29 +1012,9 @@ end
 
 local function NamePlateDriverFrame_AcquireUnitFrame(_, plate)
   local unit_frame = plate.UnitFrame
-  if unit_frame then
-    -- Blizzard's own AcquireUnitFrame just re-parented/re-anchored this (possibly pooled and
-    -- reused-by-a-different-plate) instance to plate, so any parent we saved for it before is
-    -- stale and must not be restored to later - see SetShownBlizzardPlate above.
-    BlizzardPlateOrigParent[unit_frame] = nil
-  end
-
-  if unit_frame and not unit_frame:IsForbidden() then
-    if not HookedUnitFrames[unit_frame] then
-      HookedUnitFrames[unit_frame] = true
-      unit_frame:HookScript("OnShow", FrameOnShow)
-
-      -- Companion to SetShownBlizzardPlate above - kept on the same condition.
-      if Addon.HAS_MIDNIGHT_API then
-        hooksecurefunc(unit_frame, "Show", function(self)
-          if self:IsForbidden() then return end
-          -- Same exclusion as in FrameOnShow, otherwise ignored plates are hidden again on every Show()
-          if self.unit and IgnoreUnitForThreatPlates(self.unit) then return end
-
-          SetVisibilityOfBlizzardNameplate(self, self.unit)
-        end)
-      end
-    end
+  if unit_frame and not unit_frame:IsForbidden() and not HookedUnitFrames[unit_frame] then
+    HookedUnitFrames[unit_frame] = true
+    unit_frame:HookScript("OnShow", FrameOnShow)
   end
 end
 
@@ -1172,7 +1130,7 @@ local	function HandlePlateCreated(plate)
 
   -- # Nameplate Hierarchy, Anchoring, and Scaling
   -- Anchor to plate itself, once: plate.UnitFrame is pooled (a different instance on every
-  -- NAME_PLATE_UNIT_ADDED, nil in between) and may be reparented away by SetShownBlizzardPlate,
+  -- NAME_PLATE_UNIT_ADDED, nil in between) and is reparented away by SetShownBlizzardPlate,
   -- while Blizzard's AcquireUnitFrame always does UnitFrame:SetAllPoints(plate), so both centers
   -- are identical anyway. See "Anchoring" in the comment block above IgnoreUnitForThreatPlates.
   tp_frame:SetPoint("CENTER", plate, "CENTER")
@@ -1272,13 +1230,13 @@ local function AnchorToBlizzardHitTestArea(frame, unit_frame)
 end
 
 -- Size of Blizzard's hit-test area, measured on the (hidden) UnitFrame of a TP plate. Cached, as it
--- cannot be measured while the UnitFrame is reparented away (see SetShownBlizzardPlate).
+-- cannot always be measured (no UnitFrame, secret sizes, "only name" mode).
 local BlizzardHitTestAreaWidth, BlizzardHitTestAreaHeight
 
 -- Sets the frame Blizzard uses as this plate's bounds for stacking (overlap avoidance), so that the
 -- spacing matches Blizzard's own plates: plates shown by Blizzard use Blizzard's hit-test area
 -- directly; TP plates use the size of that area, centered on plate (measured, not anchored, as the
--- hidden UnitFrame of a TP plate may be reparented away). The nameplateOverlapH/V CVars still scale
+-- hidden UnitFrame of a TP plate is reparented away). The nameplateOverlapH/V CVars still scale
 -- the spacing on top, for both. Size reads are allowed although nameplate frames are restricted
 -- regions (see CLAUDE.md). Unlike the hit-test API, SetStackingBoundsFrame is not gated by
 -- CanChangeHitTestPoints.
@@ -1922,11 +1880,6 @@ end
 function Addon:NAME_PLATE_CREATED(plate)
   HandlePlateCreated(plate)
   PlatesCreated[plate] = plate.TPFrame
-
-  -- NamePlateDriverFrame.AcquireUnitFrame is not used in Classic before Mists
-  if not Addon.ExpansionIsAtLeastMists and plate.UnitFrame then
-    NamePlateDriverFrame_AcquireUnitFrame(nil, plate)
-  end
 
   plate:HookScript('OnHide', FrameOnHide)
   plate:HookScript('OnUpdate', FrameOnUpdate)

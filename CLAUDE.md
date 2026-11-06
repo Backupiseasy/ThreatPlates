@@ -203,12 +203,19 @@ Central pub/sub for both real WoW events and internal TP events (`INTERNAL_EVENT
   `UnitFrame` with no visible change). History: until 13.3.x `TPFrame` was anchored to `plate.UnitFrame` and had to
   be re-anchored on every acquire; missing that (regression from 2026-01-27, fixed 13.3.0) made plates briefly draw
   over another unit and then vanish, because the stale anchor pointed at a released or foreign `UnitFrame`. Also,
-  `SetShownBlizzardPlate`'s protected branch does `ClearAllPoints()`+`SetParent(nil)` on `UnitFrame`, which would
-  strip the rect from anything anchored to it. Only the *old* Classic driver (TOPLEFT-only anchor, template size;
+  `SetShownBlizzardPlate` reparents a hidden `UnitFrame` to a hidden frame (modern engine, see "Hiding Blizzard's
+  plate" below), which hides anything anchored to it as well. Only the *old* Classic driver (TOPLEFT-only anchor, template size;
   seen only in an outdated `classic_beta` UI-source snapshot, not on any live client) would break this assumption —
   detectable at runtime via `plate.AcquireUnitFrame == nil`. Related: Blizzard's `AcquireUnitFrame` post-hook runs
   before `plate.UnitFrame` is assigned, hence the manual re-call from
   `Addon:NAME_PLATE_UNIT_ADDED`/`ScheduleNameplateRevalidation` (still needed to install the per-instance hooks).
+- **Hiding Blizzard's plate** (`SetShownBlizzardPlate`): on the modern engine (`Addon.HAS_MIDNIGHT_API`) the
+  `UnitFrame` is reparented to a hidden frame (anchors kept) and back to `UnitFrame:GetNamePlateFrame()` to show it,
+  like Platynator. `Hide()`/`SetAlpha(0)` on the `UnitFrame` itself were reverted by Blizzard's own code (aggro
+  flash, fade animations, pooling), which needed a `hooksecurefunc(unit_frame, "Show")` watchdog; `Show()` on a
+  frame with a hidden parent stays invisible. The only Blizzard code that reparents `UnitFrame` is
+  `NamePlateBaseMixin:AcquireUnitFrame` (UI source, 2026-11). Classic uses plain `SetShown()`. The `OnShow` hook
+  (`FrameOnShow`) remains as watchdog for re-acquired `UnitFrame`s.
 - **Nameplate frames are restricted regions — no position queries**: on Retail/Midnight and Classic Era (verified
   in-game, 2026-09-25), `plate`, `plate.UnitFrame` and `TPFrame` all report `IsAnchoringRestricted() == true`.
   Position queries on them or anything anchored within that tree (`GetPoint`, `GetCenter`,
@@ -265,8 +272,8 @@ Central pub/sub for both real WoW events and internal TP events (`INTERNAL_EVENT
     Midnight. That was wrong: the tested values, 1.66 vs. 2, were just too close.)
   - TP: plates shown by Blizzard are anchored to Blizzard's hit-test area (`AnchorToBlizzardHitTestArea`; name only
     in "only name" mode). TP plates use that area's *size*, centered on `plate`, so they stack exactly like
-    Blizzard's plates. The size is measured on the hidden `UnitFrame` and cached, since the `UnitFrame` cannot be
-    measured while it is reparented away, and it is never taken from an "only name" `UnitFrame`. Same camera, same
+    Blizzard's plates. The size is measured on the hidden `UnitFrame` and cached, since it cannot always be measured
+    (no `UnitFrame`, secret sizes), and it is never taken from an "only name" `UnitFrame`. Same camera, same
     CVars, TP disabled vs. enabled gave identical spacing.
   - Re-applied on `NAME_PLATE_UNIT_ADDED` (also for ignored units), reaction changes, and on `CVAR_UPDATE` for
     `nameplateShowOnlyNameForFriendlyPlayerUnits` / `nameplateStyle` / `nameplateSize` (`CVAR_UPDATE_HANDLERS` in

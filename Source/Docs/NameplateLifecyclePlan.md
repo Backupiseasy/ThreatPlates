@@ -411,7 +411,15 @@ Classic Era; all clients share the same nameplate API).
 - **Test**: CPU profiling (`/tptp` profiling or `debugprofilestop`) in a 20+ plate pull, with and without.
 - **Changelog**: `Improved performance by disabling updates of hidden Blizzard nameplates.`
 
-### L1: Hide Blizzard's plate through a hidden parent and drop the Show watchdog
+### L1: Hide Blizzard's plate through a hidden parent and drop the Show watchdog — DONE (verified in-game 2026-11-06)
+
+- **Done** (branch `feature/nameplate-lifecycle-followups`): `SetShownBlizzardPlate` (modern engine) reparents to a
+  hidden frame and back to `UnitFrame:GetNamePlateFrame()`, for protected and non-protected frames alike.
+  `BlizzardPlateOrigParent` and the `hooksecurefunc(unit_frame, "Show")` watchdog were removed; the `OnShow` hook
+  stays. UI source check (live, 2026-11): the only Blizzard code that reparents `UnitFrame` is
+  `NamePlateBaseMixin:AcquireUnitFrame`; Blizzard shows the `UnitFrame` via `CompactUnitFrame_UpdateVisible` after
+  the unit is set. `FrameOnShow` no longer hides a `UnitFrame` without unit on the modern engine: with the hidden
+  parent it would stay hidden for plates TP ignores. The outdated `NAME_PLATE_CREATED` branch was removed.
 
 - **Idea** (Platynator): `local HiddenParent = CreateFrame("Frame"); HiddenParent:Hide()`. In the Midnight
   branch of `SetShownBlizzardPlate`, `show=false` → `SetParent(HiddenParent)` (keep the anchors, so no
@@ -620,8 +628,8 @@ hash once committed, and tick or remove them when done. "(old base)" marks check
 them counts for all, with no separate tests per client.
 
 **P7 — hook marker table** (`0350c1f2`)
-- [ ] OnShow/Show hooks attach exactly once per pooled `UnitFrame` instance (no duplicate hooks after long sessions;
-      temporary debug counter or `/tptp debug`), Retail and Classic.
+- [ ] The OnShow hook attaches exactly once per pooled `UnitFrame` instance (no duplicate hooks after long sessions;
+      temporary debug counter or `/tptp debug`), Retail and Classic. (The Show hook was removed with L1.)
 
 **P1 — anchoring to `plate`** (`86990aa1`)
 - [x] Retail: plates at the same position as before, no errors (tested before the P1 commit) (old base).
@@ -741,10 +749,36 @@ them counts for all, with no separate tests per client.
       appears (result goes into P4). Retail BG 2026-11-01: did not appear (several sessions).
 - [x] No `ADDON_ACTION_BLOCKED`/`ADDON_ACTION_FORBIDDEN` entries during the whole session (Retail BG, 2026-11-01).
 
-**Follow-ups: personal-nameplate guards, Overlap descriptions** (branch `feature/nameplate-lifecycle-followups`) — Retail and Classic
-- [ ] `/reload`, open world and an instance: no errors, nameplates and the personal resource display as before.
-- [ ] Widget-only plates and soft-interact objects still left to Blizzard (no TP plate for them).
-- [ ] Options: new descriptions of "Horizontal/Vertical Overlap" shown in the tooltip.
+**Follow-ups: personal-nameplate guards, Overlap descriptions** (`0409c56d`, `017551fd`) — Retail and Classic
+- [x] `/reload`, open world and an instance: no errors, nameplates and the personal resource display as before (2026-11-05).
+- [x] Widget-only plates and soft-interact objects still left to Blizzard (no TP plate for them) (2026-11-05).
+- [x] Options: new descriptions of "Horizontal/Vertical Overlap" shown in the tooltip (2026-11-05).
+
+**L1 — hidden parent instead of the Show watchdog** — all checks passed 2026-11-06 — Retail (Classic unchanged, only the obsolete
+`NAME_PLATE_CREATED` branch was removed: smoke test)
+- [x] No Blizzard plate visible behind/next to TP plates: open world, aggro flash (pull a mob), plates fading in at
+      the edge of view distance, target/mouseover.
+- [x] Mixed mode (Blizzard plates for friendly units): friendly plates shown by Blizzard, enemy by TP. Toggle the
+      option both ways without `/reload`: plates switch immediately, both directions.
+- [x] Reaction change on a visible plate in mixed mode (duel start/end): plate switches between TP and Blizzard.
+- [x] Widget-only plates (quest objects, vehicles) and soft-interact objects (mailbox, fishing bobber): Blizzard's
+      plate/icon still visible.
+- [x] `/reload` in combat; BG or arena in continuous combat: no Blizzard plates showing up, no
+      `ADDON_ACTION_BLOCKED`/`ADDON_ACTION_FORBIDDEN`.
+- [x] Stacking of TP plates like before (size measured on the hidden `UnitFrame`).
+- [x] Classic: `/reload`, plates appear, no errors.
+
+**Widget container on Blizzard-shown plates** (hotfix on `main`, `411acf54`, 13.3.6; merged into `develop`) — Retail and Classic
+- Bug found 2026-11-06 (independent of L1, also on `main`): switching a plate with a Blizzard widget (e.g. quest progress bar) from TP
+  to Blizzard's plate without `/reload` made the widget disappear. `WidgetContainerReset` re-parented the container
+  to `plate` and anchored it to `plate.castBar`, which does not exist on any current client; the container is a
+  child of `UnitFrame` (Blizzard's template). It now goes back to the `UnitFrame` saved in `WidgetContainerAcquire`,
+  anchored like `UpdateWidgetsOnlyMode`, with scale 1.
+- [x] TP → Blizzard (friendly) without `/reload`: widget shown at Blizzard's position below the castbar/healthbar
+      (2026-11-06, feature branch and `main`).
+- [x] Blizzard → TP: widget shown at TP's position, with TP's widget scale (2026-11-06).
+- [x] Plate with widget leaving and re-entering range, in both modes: widget at the right place, no widget on other
+      plates (2026-11-06).
 
 **General**
 - [ ] Re-test after the rebase onto `develop` (2026-10-30): all checks above that were ticked against the old base
