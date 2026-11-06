@@ -376,6 +376,20 @@ Classic Era; all clients share the same nameplate API).
   `Elements/Castbar.lua` spark, `Widgets/AurasWidget.lua` highlight, `Widgets/ComboPointsWidget.lua`,
   `Widgets/ThreatWidget.lua`, `Modules/Font.lua`). No errors so far (sizes set explicitly by TP), but check whether any
   of these frames can inherit a secret size from Blizzard frames. If so, guard with `IsSecretValueTP`.
+  **DONE (2026-11-06, code review, no change needed)**: none of them can.
+  - `Elements/Healthbar.lua` (`RenderNonMidnightAbsorbs`) and `Widgets/AurasWidget.lua` (returns early with
+    `HAS_MIDNIGHT_API`) only run on clients without secret values.
+  - All other reads are on TP frames with an explicit size from TP's settings and a single-point anchor, so their
+    size never depends on a Blizzard frame:
+    - castbar (`SetSize` from the style) in the Config Mode spark
+    - `TPFrame` (`SetSize` in `Styles.lua`, `CENTER` on `plate`); the Threat widget frame (`SetAllPoints(tp_frame)`)
+      inherits that size
+    - combo points frame (`SetWidth`/`SetHeight`, `CENTER` on `tp_frame`)
+    - castbar/healthbar as parents in `FontModule.UpdateTextSize`
+  - The secret sizes seen in P8 came from frames anchored to Blizzard's `UnitFrame` elements
+    (`AnchorToBlizzardHitTestArea`). Those reads (stacking cache, `plate:GetSize()` in `ApplyPlateHitTest`) are
+    already guarded.
+  - Rule for new code: guard a size read if the frame is anchored with two or more points to a Blizzard frame.
 - **"WoW Forever"**: P8 not tested with the current code (the method exists there and is real, checked in-game).
   Considered unnecessary for now.
 - **Remove dead personal-nameplate code** — DONE (branch `feature/nameplate-lifecycle-followups`): there is no
@@ -749,7 +763,7 @@ them counts for all, with no separate tests per client.
       appears (result goes into P4). Retail BG 2026-11-01: did not appear (several sessions).
 - [x] No `ADDON_ACTION_BLOCKED`/`ADDON_ACTION_FORBIDDEN` entries during the whole session (Retail BG, 2026-11-01).
 
-**Follow-ups: personal-nameplate guards, Overlap descriptions** (`0409c56d`, `017551fd`) — Retail and Classic
+**Follow-ups: personal-nameplate guards, Overlap descriptions** (`124a6ea4`, `fc6b57c8`) — Retail and Classic
 - [x] `/reload`, open world and an instance: no errors, nameplates and the personal resource display as before (2026-11-05).
 - [x] Widget-only plates and soft-interact objects still left to Blizzard (no TP plate for them) (2026-11-05).
 - [x] Options: new descriptions of "Horizontal/Vertical Overlap" shown in the tooltip (2026-11-05).
