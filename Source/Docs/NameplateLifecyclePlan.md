@@ -712,6 +712,10 @@ them counts for all, with no separate tests per client.
       on the target shows it (2026-11-01).
 - [x] Mouseover scale animation: no flicker / no repeated mouseover enter/leave at the plate edges while the
       animation runs, also with overlapping plates (flicker found and fixed 2026-11-01).
+- [x] Mouseover scale *smaller* than the normal scale: no shrink/grow cycle when moving onto the plate from its edge
+      (bug found 2026-11-06: the clickable area shrank with the plate away from the cursor; fixed: the area keeps its
+      pre-mouseover size during the mouseover in both directions, caught up on mouseover end; verified 2026-11-06,
+      also larger mouseover scale with overlapping plates and click-to-target while moused over).
 - [x] Custom style with a different healthbar size: clickable area matches that size (with "Healthbar Sync") (2026-11-01, Mists Classic).
 - [x] Headline View: clickable area as before. (2026-11-01)
 - [x] Nameplate size "Normal" and "Big", UI scale < 1: clickable area matches the healthbar (+ margins). (2026-11-01)

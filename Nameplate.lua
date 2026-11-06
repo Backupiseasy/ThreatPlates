@@ -1124,12 +1124,14 @@ local function UpdateHitTestFrameSize(tp_frame, new_scale)
     width, height = db_frame.width, db_frame.height
   end
 
-  -- Don't let the clickable area grow while the plate is moused over: the mouseover scale would make it cover
-  -- overlapping plates, which then get the mouseover instead, scale down again, and so on (flickering, verified
-  -- in-game). Shrinking is fine. Target/threat scales are applied as usual, as they don't depend on the mouse.
+  -- Keep the clickable area at its size from before the mouseover while the plate is moused over (verified in-game,
+  -- both cause flickering): a larger mouseover scale would make it cover overlapping plates, which then get the
+  -- mouseover instead, scale down again, and so on. A smaller one would shrink it away from a cursor at the plate's
+  -- edge, which ends the mouseover, scales the plate up again, and so on. Scale changes during the mouseover (e.g.
+  -- target scale after a click) are applied once it ends.
   local scale = new_scale or tp_frame:GetScale()
   if unit.isMouseover and hit_test_frame.CurrentScale then
-    scale = math.min(scale, hit_test_frame.CurrentScale)
+    scale = hit_test_frame.CurrentScale
   end
   hit_test_frame.CurrentScale = scale
 
@@ -1985,6 +1987,9 @@ local function RemoveMouseoverFromNameplate()
   tp_frame.unit.isMouseover = false
   if tp_frame.Active then
     PublishEvent("MouseoverOnLeave", tp_frame)
+    -- The clickable area keeps its size during the mouseover (see UpdateHitTestFrameSize). Catch up with the
+    -- current scale, in case leaving the mouseover does not change the scale (and therefore calls no SetScale).
+    UpdateHitTestFrameSize(tp_frame)
   end
 
   PlatesByMetaUnit.mouseover = nil
