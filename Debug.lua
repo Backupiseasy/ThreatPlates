@@ -315,3 +315,216 @@ Addon.Debug.ToggleFrameLevelMonitor = function()
   Print("Frame levels: monitor started")
   PrintFrameLevelSummary()
 end
+
+---------------------------------------------------------------------------------------------------
+-- TEMPORARY: P6 measurement (Source/Docs/NameplateLifecyclePlan.md). Measures the cost of the events
+-- Blizzard's hidden UnitFrames still process on plates shown by TP. Remove before merging.
+--   /tptp perf [seconds]               frame time, FPS and profiler times, nothing changed
+--   /tptp perf-ab aura|unit [seconds]  baseline, then switch off the events of hidden Blizzard plates
+--                                      and measure again (until /reload)
+-- Modes (only plates shown by TP, i.e. with a hidden Blizzard UnitFrame):
+--   aura  UNIT_AURA of the UnitFrame and all castbar events (variant B in the plan)
+--   unit  all unit events Blizzard registers again on every NAME_PLATE_UNIT_ADDED
+--         (CompactUnitFrame_UpdateUnitEvents, NamePlateUnitFrameMixin:OnUnitSet, castbar, AurasFrame,
+--         ClassificationFrame) - not the global events of CompactUnitFrame_OnLoad
+-- Unregistered events come back on the plate's next NAME_PLATE_UNIT_ADDED; while the test mode is on,
+-- they are switched off again right after it.
+---------------------------------------------------------------------------------------------------
+
+-- Hand-copied from the UI source (live, 2026-11) - fine for a temporary measurement
+local UNIT_FRAME_EVENTS = {
+  -- CompactUnitFrame_UpdateUnitEvents
+  "UNIT_MAXHEALTH", "UNIT_HEALTH", "UNIT_MAXPOWER", "UNIT_POWER_UPDATE", "UNIT_DISPLAYPOWER",
+  "UNIT_POWER_BAR_SHOW", "UNIT_POWER_BAR_HIDE", "UNIT_NAME_UPDATE", "UNIT_CONNECTION", "UNIT_PET", "UNIT_AURA",
+  "UNIT_THREAT_SITUATION_UPDATE", "UNIT_THREAT_LIST_UPDATE", "UNIT_HEAL_PREDICTION", "PLAYER_FLAGS_CHANGED",
+  "UNIT_LEVEL", "UNIT_OTHER_PARTY_CHANGED", "UNIT_ABSORB_AMOUNT_CHANGED", "UNIT_HEAL_ABSORB_AMOUNT_CHANGED",
+  "UNIT_PHASE", "UNIT_CTR_OPTIONS", "UNIT_FLAGS", "PLAYER_GAINS_VEHICLE_DATA", "PLAYER_LOSES_VEHICLE_DATA",
+  "UNIT_MAX_HEALTH_MODIFIERS_CHANGED", "UNIT_IN_RANGE_UPDATE", "UNIT_DISTANCE_CHECK_UPDATE",
+  -- NamePlateUnitFrameMixin:OnUnitSet (unregistered again in OnUnitCleared)
+  "UNIT_FACTION", "NAME_PLATE_UNIT_BEHIND_CAMERA_CHANGED", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
+  "RAID_TARGET_UPDATE",
+}
+
+-- Per-frame times from the AddOn profiler (Blizzard's own addons may or may not be listed; n/a then)
+local PROFILER_SOURCES = {
+  "TidyPlates_ThreatPlates", "Blizzard_NamePlates", "Blizzard_UnitFrame", "Blizzard_UIPanels_Game",
+  "<all addons>", "<application>",
+}
+
+local PerfFrame
+local PerfRunning = false
+local PerfDisableMode -- set while hidden Blizzard plates have their events switched off
+
+local function GetProfilerLastTime(source)
+  local profiler = _G.C_AddOnProfiler
+  if not (profiler and profiler.IsEnabled and profiler.IsEnabled()) then return nil end
+
+  local metric = Enum.AddOnProfilerMetric.LastTime
+  local ok, value
+  if source == "<all addons>" then
+    ok, value = pcall(profiler.GetOverallMetric, metric)
+  elseif source == "<application>" then
+    ok, value = pcall(profiler.GetApplicationMetric, metric)
+  else
+    ok, value = pcall(profiler.GetAddOnMetric, source, metric)
+  end
+
+  if ok and type(value) == "number" then return value end
+end
+
+local function CountPlates()
+  local all, tp = 0, 0
+  for _, plate in pairs(C_NamePlate.GetNamePlates()) do
+    all = all + 1
+    if plate.TPFrame and plate.TPFrame.Active then
+      tp = tp + 1
+    end
+  end
+  return tp, all - tp
+end
+
+local function DisableEventsOfHiddenBlizzardPlate(plate, mode)
+  local tp_frame = plate.TPFrame
+  if not (tp_frame and tp_frame.Active) then return false end
+
+  local unit_frame = plate.UnitFrame
+  if not unit_frame or unit_frame:IsForbidden() then return false end
+
+  if mode == "aura" then
+    unit_frame:UnregisterEvent("UNIT_AURA")
+  else
+    for _, event in ipairs(UNIT_FRAME_EVENTS) do
+      unit_frame:UnregisterEvent(event)
+    end
+    if unit_frame.AurasFrame then unit_frame.AurasFrame:UnregisterAllEvents() end
+    if unit_frame.ClassificationFrame then unit_frame.ClassificationFrame:UnregisterAllEvents() end
+  end
+
+  local castbar = unit_frame.castBar or (unit_frame.CastBarsContainer and unit_frame.CastBarsContainer.castBar)
+  if castbar then castbar:UnregisterAllEvents() end
+
+  return true
+end
+
+local function DisableEventsOfAllHiddenBlizzardPlates(mode)
+  local count = 0
+  for _, plate in pairs(C_NamePlate.GetNamePlates()) do
+    if DisableEventsOfHiddenBlizzardPlate(plate, mode) then
+      count = count + 1
+    end
+  end
+  return count
+end
+
+local function GetPerfFrame()
+  if not PerfFrame then
+    PerfFrame = CreateFrame("Frame")
+    PerfFrame:SetScript("OnEvent", function(_, _, unitid)
+      -- NAME_PLATE_UNIT_ADDED: Blizzard re-registers the events; switch them off again once all handlers
+      -- (Blizzard's and TP's) have run
+      C_Timer.After(0, function()
+        local plate = PerfDisableMode and C_NamePlate.GetNamePlateForUnit(unitid)
+        if plate then
+          DisableEventsOfHiddenBlizzardPlate(plate, PerfDisableMode)
+        end
+      end)
+    end)
+  end
+  return PerfFrame
+end
+
+local function MeasureFrameTime(seconds, label, on_done)
+  local frame = GetPerfFrame()
+  local frames, total, max_elapsed = 0, 0, 0
+  local sums, samples = {}, {}
+
+  PerfRunning = true
+  frame:SetScript("OnUpdate", function(_, elapsed)
+    frames = frames + 1
+    total = total + elapsed
+    if elapsed > max_elapsed then max_elapsed = elapsed end
+
+    for _, source in ipairs(PROFILER_SOURCES) do
+      local value = GetProfilerLastTime(source)
+      if value then
+        sums[source] = (sums[source] or 0) + value
+        samples[source] = (samples[source] or 0) + 1
+      end
+    end
+
+    if total < seconds then return end
+
+    frame:SetScript("OnUpdate", nil)
+    PerfRunning = false
+
+    local result = {
+      FrameTime = total / frames * 1000,
+      FPS = frames / total,
+      MaxFrameTime = max_elapsed * 1000,
+      Profiler = {},
+    }
+    for _, source in ipairs(PROFILER_SOURCES) do
+      if samples[source] then
+        result.Profiler[source] = sums[source] / samples[source]
+      end
+    end
+
+    local tp_plates, blizzard_plates = CountPlates()
+    Print(("%s: %.2f ms/frame (max %.1f), %.1f fps, %d frames, plates: %d TP, %d Blizzard"):format(
+      label, result.FrameTime, result.MaxFrameTime, result.FPS, frames, tp_plates, blizzard_plates))
+    for _, source in ipairs(PROFILER_SOURCES) do
+      local value = result.Profiler[source]
+      Print(("  %s: %s"):format(source, value and ("%.3f ms/frame"):format(value) or "n/a"))
+    end
+
+    if on_done then on_done(result) end
+  end)
+end
+
+Addon.Debug.MeasureFrameTime = function(seconds)
+  if PerfRunning then
+    Print("Performance: a measurement is already running")
+    return
+  end
+
+  seconds = seconds or 10
+  Print(("Performance: measuring for %d s (events of hidden Blizzard plates: %s) ..."):format(
+    seconds, PerfDisableMode and ("off, mode " .. PerfDisableMode) or "on"))
+  MeasureFrameTime(seconds, "Result")
+end
+
+Addon.Debug.MeasureBlizzardPlateEvents = function(mode, seconds)
+  if mode ~= "aura" and mode ~= "unit" then
+    Print("Usage: /tptp perf-ab aura|unit [seconds]")
+    return
+  elseif PerfRunning then
+    Print("Performance: a measurement is already running")
+    return
+  elseif PerfDisableMode then
+    Print("Performance: events of hidden Blizzard plates are already switched off (mode " .. PerfDisableMode ..
+      "). /reload first, or use /tptp perf to measure the current state.")
+    return
+  end
+
+  seconds = seconds or 10
+  Print(("Performance: A/B test, mode %s, %d s per phase. Don't move the camera."):format(mode, seconds))
+
+  MeasureFrameTime(seconds, "A (Blizzard events on)", function(result_a)
+    PerfDisableMode = mode
+    GetPerfFrame():RegisterEvent("NAME_PLATE_UNIT_ADDED")
+    local count = DisableEventsOfAllHiddenBlizzardPlates(mode)
+    Print(("Performance: events switched off on %d hidden Blizzard plates (until /reload)"):format(count))
+
+    MeasureFrameTime(seconds, "B (Blizzard events off)", function(result_b)
+      Print(("Delta B - A: %+.2f ms/frame, %+.1f fps"):format(
+        result_b.FrameTime - result_a.FrameTime, result_b.FPS - result_a.FPS))
+      for _, source in ipairs(PROFILER_SOURCES) do
+        local a, b = result_a.Profiler[source], result_b.Profiler[source]
+        if a and b then
+          Print(("  %s: %+.3f ms/frame"):format(source, b - a))
+        end
+      end
+      Print("Performance: /reload to restore the events of Blizzard's plates.")
+    end)
+  end)
+end

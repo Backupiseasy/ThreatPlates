@@ -122,6 +122,11 @@ local function ChatCommandDebug(cmd_list)
 		Addon.Debug.PrintCaches()
 	elseif command == "frame-levels" then
 		Addon.Debug.ToggleFrameLevelMonitor()
+	-- TEMPORARY: P6 measurement, see Debug.lua
+	elseif command == "perf" then
+		Addon.Debug.MeasureFrameTime(tonumber(cmd_list[2]))
+	elseif command == "perf-ab" then
+		Addon.Debug.MeasureBlizzardPlateEvents(cmd_list[2], tonumber(cmd_list[3]))
 	elseif command == "debug" then
 		local component_name = cmd_list[2]
 		if not component_name then return end
