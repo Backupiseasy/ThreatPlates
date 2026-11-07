@@ -493,6 +493,24 @@ Addon.Debug.MeasureFrameTime = function(seconds)
   MeasureFrameTime(seconds, "Result")
 end
 
+-- TEMPORARY: L2/P7 measurements, collected in Nameplate.lua (LifecycleStats)
+Addon.Debug.PrintLifecycleStats = function()
+  local stats = Addon.Debug.LifecycleStats
+  if not stats then return end
+
+  local hooked_frames = 0
+  for _ in pairs(stats.HookedFrames) do hooked_frames = hooked_frames + 1 end
+
+  Print(("L2 - plates created: %d (%d in combat), avg %.3f ms, max %.3f ms, total %.1f ms"):format(
+    stats.PlateCreated, stats.PlateCreatedInCombat,
+    stats.PlateCreated > 0 and stats.PlateCreatedTotal / stats.PlateCreated or 0,
+    stats.PlateCreatedMax, stats.PlateCreatedTotal))
+  Print(("P7 - OnShow hook installs: %d, on already hooked frames: %d, UnitFrames hooked (alive): %d"):format(
+    stats.HookInstalls, stats.HookInstallsDuplicate, hooked_frames))
+  Print(("P7 - OnShow calls: %d, repeated for the same UnitFrame within one frame: %d"):format(
+    stats.OnShowCalls, stats.OnShowSameFrame))
+end
+
 Addon.Debug.MeasureBlizzardPlateEvents = function(mode, seconds)
   if mode ~= "aura" and mode ~= "unit" then
     Print("Usage: /tptp perf-ab aura|unit [seconds]")

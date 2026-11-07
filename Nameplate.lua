@@ -960,9 +960,26 @@ local function SetVisibilityOfBlizzardNameplate(UnitFrame, unitid)
 end
 
 
+-- TEMPORARY: L2/P7 measurements (NameplateLifecyclePlan.md), printed with /tptp lifecycle-stats (Debug.lua).
+-- Remove before merging.
+local LifecycleStats = {
+  PlateCreated = 0, PlateCreatedInCombat = 0, PlateCreatedTotal = 0, PlateCreatedMax = 0,
+  HookInstalls = 0, HookInstallsDuplicate = 0, HookedFrames = setmetatable({}, { __mode = "k" }),
+  OnShowCalls = 0, OnShowSameFrame = 0, OnShowLastTime = setmetatable({}, { __mode = "k" }),
+}
+Addon.Debug.LifecycleStats = LifecycleStats
+
 local function FrameOnShow(UnitFrame)
   local unitid = UnitFrame.unit
-  
+
+  -- TEMPORARY (P7): a second call for the same UnitFrame within one rendered frame hints at a duplicate hook
+  LifecycleStats.OnShowCalls = LifecycleStats.OnShowCalls + 1
+  local now = GetTime()
+  if LifecycleStats.OnShowLastTime[UnitFrame] == now then
+    LifecycleStats.OnShowSameFrame = LifecycleStats.OnShowSameFrame + 1
+  end
+  LifecycleStats.OnShowLastTime[UnitFrame] = now
+
   -- Hide nameplates that have not yet an unit added
   if not unitid then
     -- On the modern engine, a UnitFrame hidden here (reparented away) would stay hidden, as Blizzard's later Show()
@@ -1016,6 +1033,12 @@ local function NamePlateDriverFrame_AcquireUnitFrame(_, plate)
   if unit_frame and not unit_frame:IsForbidden() and not HookedUnitFrames[unit_frame] then
     HookedUnitFrames[unit_frame] = true
     unit_frame:HookScript("OnShow", FrameOnShow)
+    -- TEMPORARY (P7): count installs; an install on an already hooked frame would be a duplicate
+    LifecycleStats.HookInstalls = LifecycleStats.HookInstalls + 1
+    if LifecycleStats.HookedFrames[unit_frame] then
+      LifecycleStats.HookInstallsDuplicate = LifecycleStats.HookInstallsDuplicate + 1
+    end
+    LifecycleStats.HookedFrames[unit_frame] = true
   end
 end
 
@@ -1899,7 +1922,15 @@ function Addon:PLAYER_REGEN_DISABLED()
 end
 
 function Addon:NAME_PLATE_CREATED(plate)
+  -- TEMPORARY (L2): cost of building a TP plate
+  local start = debugprofilestop()
   HandlePlateCreated(plate)
+  local elapsed = debugprofilestop() - start
+  LifecycleStats.PlateCreated = LifecycleStats.PlateCreated + 1
+  LifecycleStats.PlateCreatedTotal = LifecycleStats.PlateCreatedTotal + elapsed
+  if elapsed > LifecycleStats.PlateCreatedMax then LifecycleStats.PlateCreatedMax = elapsed end
+  if InCombatLockdown() then LifecycleStats.PlateCreatedInCombat = LifecycleStats.PlateCreatedInCombat + 1 end
+
   PlatesCreated[plate] = plate.TPFrame
 
   plate:HookScript('OnHide', FrameOnHide)
