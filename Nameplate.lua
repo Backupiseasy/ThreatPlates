@@ -23,6 +23,7 @@ local GetRaidTargetIndex = GetRaidTargetIndex
 local GetTime = GetTime
 local SetNamePlateSimplified = C_NamePlateManager and C_NamePlateManager.SetNamePlateSimplified
 local GetNamePlateForUnit = C_NamePlate and C_NamePlate.GetNamePlateForUnit
+local GetNamePlates = C_NamePlate and C_NamePlate.GetNamePlates
 local GetPlayerInfoByGUID, UnitNameFromGUID = GetPlayerInfoByGUID, UnitNameFromGUID
 local IsInInstance, InCombatLockdown = IsInInstance, InCombatLockdown
 local NamePlateDriverFrame, UnitNameplateShowsWidgetsOnly = NamePlateDriverFrame, UnitNameplateShowsWidgetsOnly
@@ -1335,13 +1336,33 @@ local function ApplyPlateHitTest(tp_frame)
   end
 end
 
+local HitTestUpdateAfterCombatPending = false
+
 -- Re-applies hit-test (incl. click-through) and stacking bounds of all plates with a unit, incl. plates shown by
 -- Blizzard (PlatesByUnit, unlike GetActiveThreatPlates). Used after CVar changes that make Blizzard re-run its own
--- UpdateHitTestArea (e.g. "only name" mode, nameplate style), which overrides TP's hit-test - e.g. a cleared one for
--- click-through. The hit-test part is skipped in combat (CanChangeHitTestPoints), the stacking part is not.
+-- UpdateHitTestArea (e.g. "only name" mode, nameplate style) or change the plate size, which overrides TP's
+-- hit-test - e.g. a cleared one for click-through - or makes its clamp stale. Plates TP ignores (widget-only) are
+-- not in PlatesByUnit and only get their stacking bounds re-anchored (e.g. name inside/above the healthbar after a
+-- nameplateStyle change); their hit-test is Blizzard's. The hit-test part is skipped in combat
+-- (CanChangeHitTestPoints), so it is repeated once after combat; the stacking part is not.
 function Addon.UpdateHitTestAndStackingOfAllPlates()
   for _, tp_frame in pairs(PlatesByUnit) do
     ApplyPlateHitTest(tp_frame)
+  end
+
+  for _, plate in pairs(GetNamePlates()) do
+    local tp_frame = plate.TPFrame
+    if tp_frame and not tp_frame.Active and PlatesByUnit[tp_frame.unit.unitid] ~= tp_frame then
+      ApplyPlateStackingBounds(tp_frame)
+    end
+  end
+
+  if InCombatLockdown() and not HitTestUpdateAfterCombatPending then
+    HitTestUpdateAfterCombatPending = true
+    Addon.ExecuteAfterCombatEnds(function()
+      HitTestUpdateAfterCombatPending = false
+      Addon.UpdateHitTestAndStackingOfAllPlates()
+    end)
   end
 end
 

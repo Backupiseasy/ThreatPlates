@@ -97,28 +97,7 @@ end
 -- 
 ---------------------------------------------------------------------------------------------------
 
--- Blizzard's NamePlateDriverMixin recomputes and re-applies the native plate size via
--- C_NamePlate.SetNamePlateSize whenever any of these CVars change (see UpdateNamePlateOptions /
--- UpdateNamePlateSize in Blizzard_NamePlates.lua). TP's own hit-test region (ApplyPlateHitTest,
--- Nameplate.lua) is independent of that native size, but its HitTestFrame is still anchored to
--- plate, which Blizzard's resize can reposition/resize - so already-active plates can be
--- left with a stale clickable area until TidyPlates re-asserts it (see SetCVarHook below).
-local RESYNC_NATIVE_SIZE_CVARS = {
-  nameplateSize = true,
-  nameplateStyle = true,
-  nameplateShowClassColor = true,
-  nameplateShowFriendlyClassColor = true,
-  nameplateDebuffPadding = true,
-  nameplateAuraScale = true,
-}
-
 local MONITORED_CVARS = {
-  nameplateSize = true,
-  nameplateStyle = true,
-  nameplateShowClassColor = true,
-  nameplateShowFriendlyClassColor = true,
-  nameplateDebuffPadding = true,
-  nameplateAuraScale = true,
   nameplateMinScale = true,
   nameplateMaxScale = true,
   nameplateLargerScale = true,
@@ -149,6 +128,13 @@ local CVAR_UPDATE_HANDLERS = {
   nameplateShowOnlyNameForFriendlyPlayerUnits = UpdateHitTestAndStackingOfAllPlates,
   nameplateStyle = UpdateHitTestAndStackingOfAllPlates,
   nameplateSize = UpdateHitTestAndStackingOfAllPlates,
+  -- Also part of Blizzard's NamePlateDriverMixin.optionCVars: UpdateNamePlateOptions re-applies the frame options
+  -- of all plates, incl. UpdateHitTestArea
+  nameplateShowClassColor = UpdateHitTestAndStackingOfAllPlates,
+  nameplateShowFriendlyClassColor = UpdateHitTestAndStackingOfAllPlates,
+  -- Change the native plate size (C_NamePlate.SetNamePlateSize), which TP's clickable area is clamped to
+  nameplateDebuffPadding = UpdateHitTestAndStackingOfAllPlates,
+  nameplateAuraScale = UpdateHitTestAndStackingOfAllPlates,
   -- Occlusion detection caches the result of checking these CVars (Transparency.lua)
   nameplateMinAlpha = UpdateTransparencySettings,
   nameplateMaxAlpha = UpdateTransparencySettings,
@@ -296,13 +282,8 @@ end
 local function SetCVarHook(name, value, c)
   if not MONITORED_CVARS[name] then return end
 
-  -- Re-assert Threat Plates' own nameplate size/hit-test for all active plates; otherwise Blizzard's
-  -- resize leaves already-active plates with a stale clickable area until the next reload.
-  if RESYNC_NATIVE_SIZE_CVARS[name] then
-    Addon.ExecuteAfterCombatEnds(function()
-      Addon:SetBaseNamePlateSize()
-    end, L["Unable to change a setting while in combat."])
-  end
+  -- Changes of nameplate size, style and other CVars that make Blizzard re-layout its plates are handled
+  -- via CVAR_UPDATE (CVAR_UPDATE_HANDLERS), which also covers changes not made with C_CVar.SetCVar/ConsoleExec.
 
   -- if name == "nameplateMinScale" or name == "nameplateMaxScale" or name == "nameplateLargerScale" or name == "nameplateSelectedScale" then
   --   -- Update Hiding Nameplates only if something changed

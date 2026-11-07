@@ -368,10 +368,23 @@ Classic Era; all clients share the same nameplate API).
   `SetCVarHook` → `SetBaseNamePlateSize` both re-apply stacking for active TP plates, both after Blizzard's update.
   `SetCVarHook` is still needed for the hit-test. Could be simplified if P9/P10 move the hit-test update to
   `CVAR_UPDATE` as well.
+  **DONE (2026-11-06, not committed yet)**: all six CVars Blizzard re-layouts its plates for moved from
+  `SetCVarHook` (`RESYNC_NATIVE_SIZE_CVARS`, removed) to `CVAR_UPDATE_HANDLERS` →
+  `UpdateHitTestAndStackingOfAllPlates`. UI source (live): `nameplateSize`, `nameplateStyle`,
+  `nameplateShowClassColor`, `nameplateShowFriendlyClassColor` are Blizzard's `optionCVars`
+  (`UpdateNamePlateOptions` → `ApplyFrameOptions` on all plates → `UpdateHitTestArea`); `nameplateDebuffPadding`,
+  `nameplateAuraScale` only change the native plate size (clamp of TP's clickable area). Unlike the hook, this
+  also covers Blizzard-shown plates and changes not made via `C_CVar.SetCVar`. In combat the hit-test part is
+  repeated once after combat (`HitTestUpdateAfterCombatPending`), replacing the old `ExecuteAfterCombatEnds` in
+  the hook (without its chat warning). `SetBaseNamePlateSize` was not needed there: it only derives the click area
+  from TP's healthbar settings.
 - **Ignored plates on CVar changes**: `UpdateStackingBoundsOfAllPlates` iterates `PlatesByUnit`, which does not
   contain plates TP ignores (widget-only). They are anchored to Blizzard's elements and follow size changes live.
   Only a switch of the anchor variant (`nameplateStyle`: name inside/above the healthbar) stays stale until the
   plate is re-added.
+  **DONE (2026-11-06, not committed yet)**: `UpdateHitTestAndStackingOfAllPlates` also re-applies the stacking
+  bounds of all plates from `C_NamePlate.GetNamePlates()` that have a `TPFrame` but are not active and not in
+  `PlatesByUnit` (hit-test stays Blizzard's).
 - **Secret sizes audit**: TP reads sizes of its own frames in 9 places (`Elements/Healthbar.lua` absorbs,
   `Elements/Castbar.lua` spark, `Widgets/AurasWidget.lua` highlight, `Widgets/ComboPointsWidget.lua`,
   `Widgets/ThreatWidget.lua`, `Modules/Font.lua`). No errors so far (sizes set explicitly by TP), but check whether any
@@ -424,6 +437,29 @@ Classic Era; all clients share the same nameplate API).
   Blizzard's WidgetContainer (reparented to TP) must keep working. Test widget plates.
 - **Test**: CPU profiling (`/tptp` profiling or `debugprofilestop`) in a 20+ plate pull, with and without.
 - **Changelog**: `Improved performance by disabling updates of hidden Blizzard nameplates.`
+- **Status (2026-11-06): ON HOLD, measure first.** An implementation with event lists was written and reverted, as it
+  would have needed hand-copied lists of Blizzard's events (hard to maintain). Findings from the UI source (live,
+  identical on Retail and Classic):
+  - `UnregisterAllEvents()` on the UnitFrame is not usable. The template has no `OnShow`/`OnHide` script, and
+    `CompactUnitFrame_OnLoad` registers about 20 global events (`CVAR_UPDATE`, `PLAYER_TARGET_CHANGED`,
+    `UPDATE_MOUSEOVER_UNIT`, ...) only once. The UnitFrames are pooled, so these events would stay missing for good,
+    also for plates Blizzard shows later (mixed mode, plates TP ignores: widget-only, game objects).
+  - Plater (only when it handles all plate types) and Platynator (always) do use `UnregisterAllEvents()`, without
+    restoring anything. They never show a pooled UnitFrame as a Blizzard plate again, so they don't notice.
+  - Much of the cost is gone with L1 already: health, heal prediction and absorb events only set a dirty flag; the
+    expensive update runs in `OnUpdate` (`CompactUnitFrame_CheckNeedsUpdate`), which does not run for invisible
+    frames (hidden parent).
+  - Not gated by visibility: `UNIT_AURA` (`AurasFrame:RefreshAuras`, the main remaining cost), threat events
+    (aggro highlight/health color) and the castbar's `UNIT_SPELLCAST_*`. `AurasFrame.isActive` cannot be set by TP
+    (taint, and aura APIs throw under addon taint on Midnight).
+  - The castbar registers all of its events in `CastingBarMixin:SetUnit`, again on every `ADDED` (`ClearUnit` sets
+    the unit to `nil`). `castBar:UnregisterAllEvents()` is therefore safe and needs no list.
+- **Measurement** (no code in the repo). In a big BG or pull with 20+ plates, note FPS/frame time, then switch the
+  remaining events off once and compare; `/reload` afterwards:
+  `/run for _,p in ipairs(C_NamePlate.GetNamePlates())do local f=p.UnitFrame if f then f:UnregisterEvent("UNIT_AURA") local c=(f.CastBarsContainer or f).castBar if c then c:UnregisterAllEvents() end end end`
+- **If it is worth it** (variant B): on hide, `castBar:UnregisterAllEvents()` and `UnregisterEvent("UNIT_AURA")` on the
+  UnitFrame, only when TP handles both reactions (like Plater). No restore: after an option change to Blizzard
+  plates without `/reload`, those plates have no castbar/aura updates until their next `ADDED` (hint in the options).
 
 ### L1: Hide Blizzard's plate through a hidden parent and drop the Show watchdog — DONE (verified in-game 2026-11-06)
 
@@ -767,6 +803,17 @@ them counts for all, with no separate tests per client.
 - [x] `/reload`, open world and an instance: no errors, nameplates and the personal resource display as before (2026-11-05).
 - [x] Widget-only plates and soft-interact objects still left to Blizzard (no TP plate for them) (2026-11-05).
 - [x] Options: new descriptions of "Horizontal/Vertical Overlap" shown in the tooltip (2026-11-05).
+
+**Follow-ups: CVar changes via `CVAR_UPDATE`, ignored plates** (not committed yet) — Retail and Classic
+- [x] Widget-only plate (quest object) visible, change the nameplate style (name inside ↔ above the healthbar):
+      its stacking follows like with TP disabled, without leaving range (Retail, 2026-11-07).
+- [x] Change nameplate size and style out of combat: TP and Blizzard-shown plates keep the correct clickable area,
+      click-through stays applied, stacking correct (Retail, 2026-11-07).
+- [x] Toggle class colors (`nameplateShowClassColor`/`nameplateShowFriendlyClassColor`) with click-through on:
+      click-through stays applied (before, only fixed for TP plates and only via `C_CVar.SetCVar`) (Retail, 2026-11-07).
+- [x] Change a nameplate style or class color in combat (if Blizzard allows it): no errors, clickable area correct
+      after combat (Retail, 2026-11-07: changing in combat is allowed, no errors, clickable area adjusted).
+- [x] Classic: same changes, no errors (CVars that don't exist there never fire) (2026-11-07).
 
 **L1 — hidden parent instead of the Show watchdog** — all checks passed 2026-11-06 — Retail (Classic unchanged, only the obsolete
 `NAME_PLATE_CREATED` branch was removed: smoke test)
