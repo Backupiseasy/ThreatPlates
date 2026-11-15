@@ -12,9 +12,24 @@
 * Fixed a Lua error for custom styles with a glow effect on the castbar.
 
 ------------------------------------------------------
-13.3.7 (2026-11-07)
+13.3.9 (2026-11-10)
+------------------------------------------------------
+* Removed the chat message that auras can only be shown after combat has ended, as it was shown too often.
+* Removed the options for coloring healthbars and names by target markers on Retail and WoW Forever, as WoW keeps target markers secret from addons there [Comment #8679137].
+
+------------------------------------------------------
+13.3.8 (2026-11-09)
+------------------------------------------------------
+* Fixed a bug where some settings based on WoW's settings were wrong after login until the options dialog was opened, e.g., the interact icon was shown although it was disabled, caused by CVars not yet being loaded.
+* Fixed a bug where crowd control auras (e.g., Mind Soothe) were not shown on nameplates on Retail and WoW Forever, caused by the crowd control settings being applied incorrectly [GH-769].
+
+------------------------------------------------------
+13.3.7 (2026-11-08)
 ------------------------------------------------------
 * Fixed a Lua error when enabling or disabling the interact icon for the target in the options.
+* Fixed a bug where, after a loading screen, nameplates in headline view of units that were not targeted showed the target highlight of the healthbar view.
+* Fixed a bug where some widgets no longer updated after a profile change or after disabling and enabling them, e.g., the combo points widget only showed the first combo point until switching targets [PR GH-782 by malcyon].
+* Fixed a bug where the combo points widget could show the combo points of another enemy (e.g., the soft target instead of the target) or, on WoW Forever, was not updated when building combo points on a new enemy did not change their number.
 
 ------------------------------------------------------
 13.3.6 (2026-11-06)
