@@ -317,18 +317,26 @@ Addon.Debug.ToggleFrameLevelMonitor = function()
 end
 
 ---------------------------------------------------------------------------------------------------
--- TEMPORARY: P6 measurement (Source/Docs/NameplateLifecyclePlan.md). Measures the cost of the events
--- Blizzard's hidden UnitFrames still process on plates shown by TP. Remove before merging.
---   /tptp perf [seconds]               frame time, FPS and profiler times, nothing changed
---   /tptp perf-ab aura|unit [seconds]  baseline, then switch off the events of hidden Blizzard plates
---                                      and measure again (until /reload)
--- Modes (only plates shown by TP, i.e. with a hidden Blizzard UnitFrame):
---   aura  UNIT_AURA of the UnitFrame and all castbar events (variant B in the plan)
---   unit  all unit events Blizzard registers again on every NAME_PLATE_UNIT_ADDED
+-- TEMPORARY: P6/L2/P7 measurements (Source/Docs/NameplateLifecyclePlan.md). Remove before merging.
+--   /tptp perf [seconds]                     frame time, FPS and profiler times, nothing changed
+--   /tptp perf-auto [min_plates] [seconds]   automated A/B test of the events Blizzard's hidden UnitFrames
+--                                            still process on plates shown by TP (P6), see below
+--   /tptp perf-status                        interim result of a running perf-auto
+--   /tptp perf-stop                          stop perf-auto, restore all events, print the result
+--   /tptp lifecycle-stats                    L2 (plate creation cost) and P7 (OnShow hook installs)
+--
+-- perf-auto cycles through the phases on, aura, on, unit (default 10 s each, after 1 s to settle):
+--   on    all events of Blizzard's UnitFrames registered (normal state)
+--   aura  UNIT_AURA of the UnitFrame and all castbar events switched off (variant B in the plan)
+--   unit  all unit events Blizzard registers on every NAME_PLATE_UNIT_ADDED switched off
 --         (CompactUnitFrame_UpdateUnitEvents, NamePlateUnitFrameMixin:OnUnitSet, castbar, AurasFrame,
 --         ClassificationFrame) - not the global events of CompactUnitFrame_OnLoad
--- Unregistered events come back on the plate's next NAME_PLATE_UNIT_ADDED; while the test mode is on,
--- they are switched off again right after it.
+-- Only UnitFrames of plates shown by TP (hidden) are changed. The registrations are recorded with
+-- IsEventRegistered before switching them off and restored afterwards, so no /reload is needed. Each aura/unit
+-- phase is compared with the mean of the two "on" phases around it (paired delta), which cancels out the slow
+-- changes of a battleground (number of plates, combat). A phase only counts if it had at least min_plates TP
+-- plates on average (default 10) and no frame longer than 1 s (loading screen). The test stops on its own once
+-- both modes have at least 8 pairs and a standard error of the delta of at most 0.1 ms, or 30 pairs.
 ---------------------------------------------------------------------------------------------------
 
 -- Hand-copied from the UI source (live, 2026-11) - fine for a temporary measurement
@@ -344,6 +352,17 @@ local UNIT_FRAME_EVENTS = {
   "UNIT_FACTION", "NAME_PLATE_UNIT_BEHIND_CAMERA_CHANGED", "PLAYER_TARGET_CHANGED", "PLAYER_FOCUS_CHANGED",
   "RAID_TARGET_UPDATE",
 }
+local AURA_MODE_UNIT_FRAME_EVENTS = { "UNIT_AURA" }
+-- CastingBarMixin:SetUnit
+local CASTBAR_EVENTS = {
+  "UNIT_SPELLCAST_INTERRUPTED", "UNIT_SPELLCAST_DELAYED", "UNIT_SPELLCAST_CHANNEL_START",
+  "UNIT_SPELLCAST_CHANNEL_UPDATE", "UNIT_SPELLCAST_CHANNEL_STOP", "UNIT_SPELLCAST_EMPOWER_START",
+  "UNIT_SPELLCAST_EMPOWER_UPDATE", "UNIT_SPELLCAST_EMPOWER_STOP", "UNIT_SPELLCAST_INTERRUPTIBLE",
+  "UNIT_SPELLCAST_NOT_INTERRUPTIBLE", "UNIT_SPELLCAST_START", "UNIT_SPELLCAST_STOP", "UNIT_SPELLCAST_FAILED",
+  "PLAYER_ENTERING_WORLD",
+}
+local AURAS_FRAME_EVENTS = { "LOSS_OF_CONTROL_UPDATE", "LOSS_OF_CONTROL_ADDED" }
+local CLASSIFICATION_FRAME_EVENTS = { "UNIT_CLASSIFICATION_CHANGED" }
 
 -- Per-frame times from the AddOn profiler (Blizzard's own addons may or may not be listed; n/a then)
 local PROFILER_SOURCES = {
@@ -351,9 +370,21 @@ local PROFILER_SOURCES = {
   "<all addons>", "<application>",
 }
 
+local AUTO_PHASE_ORDER = { "on", "aura", "on", "unit" }
+local AUTO_MODES = { "aura", "unit" }
+local AUTO_SETTLE_SECONDS = 1
+local AUTO_MAX_FRAME_SECONDS = 1
+local AUTO_TICK_SECONDS = 0.5
+local AUTO_MIN_PAIRS = 8
+local AUTO_MAX_PAIRS = 30
+local AUTO_TARGET_SE = 0.1 -- ms
+
 local PerfFrame
 local PerfRunning = false
-local PerfDisableMode -- set while hidden Blizzard plates have their events switched off
+local PerfMode -- nil (all events on), "aura" or "unit"
+-- UnitFrame => { Unit = unit token at the time of the snapshot, Registrations = { { frame, event, unit1, unit2 }, ... } }
+local DisabledFrames = setmetatable({}, { __mode = "k" })
+local AutoRun
 
 local function GetProfilerLastTime(source)
   local profiler = _G.C_AddOnProfiler
@@ -383,49 +414,107 @@ local function CountPlates()
   return tp, all - tp
 end
 
-local function DisableEventsOfHiddenBlizzardPlate(plate, mode)
-  local tp_frame = plate.TPFrame
-  if not (tp_frame and tp_frame.Active) then return false end
-
-  local unit_frame = plate.UnitFrame
-  if not unit_frame or unit_frame:IsForbidden() then return false end
-
-  if mode == "aura" then
-    unit_frame:UnregisterEvent("UNIT_AURA")
-  else
-    for _, event in ipairs(UNIT_FRAME_EVENTS) do
-      unit_frame:UnregisterEvent(event)
-    end
-    if unit_frame.AurasFrame then unit_frame.AurasFrame:UnregisterAllEvents() end
-    if unit_frame.ClassificationFrame then unit_frame.ClassificationFrame:UnregisterAllEvents() end
-  end
+local function GetEventTargets(unit_frame, mode)
+  local targets = { { unit_frame, (mode == "aura" and AURA_MODE_UNIT_FRAME_EVENTS) or UNIT_FRAME_EVENTS } }
 
   local castbar = unit_frame.castBar or (unit_frame.CastBarsContainer and unit_frame.CastBarsContainer.castBar)
-  if castbar then castbar:UnregisterAllEvents() end
+  if castbar then targets[#targets + 1] = { castbar, CASTBAR_EVENTS } end
 
-  return true
-end
-
-local function DisableEventsOfAllHiddenBlizzardPlates(mode)
-  local count = 0
-  for _, plate in pairs(C_NamePlate.GetNamePlates()) do
-    if DisableEventsOfHiddenBlizzardPlate(plate, mode) then
-      count = count + 1
+  if mode == "unit" then
+    if unit_frame.AurasFrame then targets[#targets + 1] = { unit_frame.AurasFrame, AURAS_FRAME_EVENTS } end
+    if unit_frame.ClassificationFrame then
+      targets[#targets + 1] = { unit_frame.ClassificationFrame, CLASSIFICATION_FRAME_EVENTS }
     end
   end
-  return count
+
+  return targets
+end
+
+local function DisableEvents(unit_frame, mode)
+  local registrations = {}
+  for _, target in ipairs(GetEventTargets(unit_frame, mode)) do
+    local frame = target[1]
+    for _, event in ipairs(target[2]) do
+      local registered, unit1, unit2 = frame:IsEventRegistered(event)
+      if registered then
+        registrations[#registrations + 1] = { frame, event, unit1, unit2 }
+        frame:UnregisterEvent(event)
+      end
+    end
+  end
+  DisabledFrames[unit_frame] = { Unit = unit_frame.unit, Registrations = registrations }
+end
+
+local function RestoreEvents(unit_frame)
+  local snapshot = DisabledFrames[unit_frame]
+  DisabledFrames[unit_frame] = nil
+
+  -- If the UnitFrame got another unit (or none) in the meantime, Blizzard has registered its events again
+  -- (or cleared them) on its own, so there is nothing to restore
+  if not snapshot or unit_frame.unit ~= snapshot.Unit then return end
+
+  for _, registration in ipairs(snapshot.Registrations) do
+    local frame, event, unit1, unit2 = registration[1], registration[2], registration[3], registration[4]
+    if unit1 then
+      frame:RegisterUnitEvent(event, unit1, unit2)
+    else
+      frame:RegisterEvent(event)
+    end
+  end
+end
+
+-- Switches the events off on all UnitFrames of TP plates (if a mode is set) and restores them on UnitFrames
+-- whose plate is shown by Blizzard now (e.g. reaction change in mixed mode) or that were released. Returns the
+-- number of TP plates.
+local function UpdateDisabledPlates()
+  local tp_plates = 0
+  local disabled = {}
+
+  for _, plate in pairs(C_NamePlate.GetNamePlates()) do
+    local tp_frame = plate.TPFrame
+    if tp_frame and tp_frame.Active then
+      tp_plates = tp_plates + 1
+      local unit_frame = plate.UnitFrame
+      if PerfMode and unit_frame and not unit_frame:IsForbidden() then
+        if not DisabledFrames[unit_frame] then
+          DisableEvents(unit_frame, PerfMode)
+        end
+        disabled[unit_frame] = true
+      end
+    end
+  end
+
+  for unit_frame in pairs(DisabledFrames) do
+    if not disabled[unit_frame] then
+      RestoreEvents(unit_frame)
+    end
+  end
+
+  return tp_plates
+end
+
+local function SetPerfMode(mode)
+  for unit_frame in pairs(DisabledFrames) do
+    RestoreEvents(unit_frame)
+  end
+  PerfMode = mode
+  return UpdateDisabledPlates()
 end
 
 local function GetPerfFrame()
   if not PerfFrame then
     PerfFrame = CreateFrame("Frame")
     PerfFrame:SetScript("OnEvent", function(_, _, unitid)
-      -- NAME_PLATE_UNIT_ADDED: Blizzard re-registers the events; switch them off again once all handlers
-      -- (Blizzard's and TP's) have run
+      -- NAME_PLATE_UNIT_ADDED: Blizzard has registered the events of the UnitFrame again, so an old snapshot is
+      -- obsolete. Switch them off again once all handlers (Blizzard's and TP's) have run.
       C_Timer.After(0, function()
-        local plate = PerfDisableMode and C_NamePlate.GetNamePlateForUnit(unitid)
-        if plate then
-          DisableEventsOfHiddenBlizzardPlate(plate, PerfDisableMode)
+        local plate = C_NamePlate.GetNamePlateForUnit(unitid)
+        local unit_frame = plate and plate.UnitFrame
+        if not unit_frame or unit_frame:IsForbidden() then return end
+
+        DisabledFrames[unit_frame] = nil
+        if PerfMode and plate.TPFrame and plate.TPFrame.Active then
+          DisableEvents(unit_frame, PerfMode)
         end
       end)
     end)
@@ -488,8 +577,7 @@ Addon.Debug.MeasureFrameTime = function(seconds)
   end
 
   seconds = seconds or 10
-  Print(("Performance: measuring for %d s (events of hidden Blizzard plates: %s) ..."):format(
-    seconds, PerfDisableMode and ("off, mode " .. PerfDisableMode) or "on"))
+  Print(("Performance: measuring for %d s ..."):format(seconds))
   MeasureFrameTime(seconds, "Result")
 end
 
@@ -511,38 +599,213 @@ Addon.Debug.PrintLifecycleStats = function()
     stats.OnShowCalls, stats.OnShowSameFrame))
 end
 
-Addon.Debug.MeasureBlizzardPlateEvents = function(mode, seconds)
-  if mode ~= "aura" and mode ~= "unit" then
-    Print("Usage: /tptp perf-ab aura|unit [seconds]")
-    return
-  elseif PerfRunning then
-    Print("Performance: a measurement is already running")
-    return
-  elseif PerfDisableMode then
-    Print("Performance: events of hidden Blizzard plates are already switched off (mode " .. PerfDisableMode ..
-      "). /reload first, or use /tptp perf to measure the current state.")
+---------------------------------------------------------------------------------------------------
+-- Automated A/B test (perf-auto)
+---------------------------------------------------------------------------------------------------
+
+local function GetPairStatistics(pairs_list)
+  local n = #pairs_list
+  local stats = { N = n, Delta = 0, SE = math.huge, Base = 0, Plates = 0 }
+  if n == 0 then return stats end
+
+  local sum_delta, sum_base, sum_plates = 0, 0, 0
+  for _, entry in ipairs(pairs_list) do
+    sum_delta = sum_delta + entry.Delta
+    sum_base = sum_base + entry.Base
+    sum_plates = sum_plates + entry.Plates
+  end
+  stats.Delta, stats.Base, stats.Plates = sum_delta / n, sum_base / n, sum_plates / n
+
+  if n > 1 then
+    local sum_squares = 0
+    for _, entry in ipairs(pairs_list) do
+      sum_squares = sum_squares + (entry.Delta - stats.Delta) ^ 2
+    end
+    stats.SE = math.sqrt(sum_squares / (n - 1)) / math.sqrt(n)
+  end
+
+  return stats
+end
+
+local function FormatPairStatistics(mode, stats)
+  if stats.N == 0 then
+    return ("%s: no pairs yet"):format(mode)
+  elseif stats.N == 1 then
+    return ("%s: n=1, delta %+.3f ms/frame"):format(mode, stats.Delta)
+  end
+
+  return ("%s: n=%d, delta %+.3f ms/frame +/- %.3f (95%%), %+.1f%% of %.2f ms, %.0f TP plates, %+.3f ms per 10 plates"):format(
+    mode, stats.N, stats.Delta, 1.96 * stats.SE, stats.Delta / stats.Base * 100, stats.Base, stats.Plates,
+    stats.Plates > 0 and stats.Delta / stats.Plates * 10 or 0)
+end
+
+local function AutoRunIsDone()
+  for _, mode in ipairs(AUTO_MODES) do
+    local stats = GetPairStatistics(AutoRun.Pairs[mode])
+    if stats.N < AUTO_MIN_PAIRS or (stats.N < AUTO_MAX_PAIRS and stats.SE > AUTO_TARGET_SE) then
+      return false
+    end
+  end
+  return true
+end
+
+local function PrintAutoRunResult(final)
+  Print(("Performance (perf-auto) %s after %.1f min: %d valid phases, %d discarded (min %d TP plates)"):format(
+    final and "result" or "interim result", (GetTime() - AutoRun.StartTime) / 60, AutoRun.ValidPhases,
+    AutoRun.DiscardedPhases, AutoRun.MinPlates))
+  for _, mode in ipairs(AUTO_MODES) do
+    Print("  " .. FormatPairStatistics(mode, GetPairStatistics(AutoRun.Pairs[mode])))
+  end
+  Print("  Negative delta = faster with the events of hidden Blizzard plates switched off.")
+end
+
+local function StopAutoRun(reason)
+  if not AutoRun then return end
+
+  local frame = GetPerfFrame()
+  frame:SetScript("OnUpdate", nil)
+  frame:UnregisterEvent("NAME_PLATE_UNIT_ADDED")
+  SetPerfMode(nil)
+  PerfRunning = false
+
+  Print("Performance (perf-auto): stopped (" .. reason .. "), all events of Blizzard's plates restored.")
+  PrintAutoRunResult(true)
+  Addon.Debug.PrintLifecycleStats()
+  AutoRun = nil
+end
+
+local function StartAutoPhase()
+  AutoRun.PhaseIndex = AutoRun.PhaseIndex % #AUTO_PHASE_ORDER + 1
+  local condition = AUTO_PHASE_ORDER[AutoRun.PhaseIndex]
+  SetPerfMode(condition ~= "on" and condition or nil)
+
+  AutoRun.Phase = {
+    Condition = condition, Elapsed = 0, Frames = 0, Measured = 0, Invalid = false,
+    PlateSum = 0, PlateSamples = 0,
+  }
+end
+
+local function FinishAutoPhase()
+  local phase = AutoRun.Phase
+  local plates = phase.PlateSamples > 0 and phase.PlateSum / phase.PlateSamples or 0
+  local valid = not phase.Invalid and phase.Frames > 0 and plates >= AutoRun.MinPlates
+
+  local result = false
+  if valid then
+    AutoRun.ValidPhases = AutoRun.ValidPhases + 1
+    result = { Condition = phase.Condition, FrameTime = phase.Measured / phase.Frames * 1000, Plates = plates }
+    if AutoRun.Waiting then
+      AutoRun.Waiting = false
+      Print("Performance (perf-auto): measuring again")
+    end
+  else
+    AutoRun.DiscardedPhases = AutoRun.DiscardedPhases + 1
+    if not AutoRun.Waiting then
+      AutoRun.Waiting = true
+      Print(("Performance (perf-auto): waiting (%.0f TP plates, need %d%s)"):format(
+        plates, AutoRun.MinPlates, phase.Invalid and ", or loading screen" or ""))
+    end
+  end
+
+  local chain = AutoRun.Chain
+  chain[#chain + 1] = result
+
+  -- An "on" phase closes a pair: on, aura/unit, on
+  if phase.Condition == "on" then
+    local before, test, after = chain[#chain - 2], chain[#chain - 1], chain[#chain]
+    if before and test and after and test.Condition ~= "on" then
+      local base = (before.FrameTime + after.FrameTime) / 2
+      local mode_pairs = AutoRun.Pairs[test.Condition]
+      mode_pairs[#mode_pairs + 1] = {
+        Delta = test.FrameTime - base,
+        Base = base,
+        Plates = (before.Plates + test.Plates + after.Plates) / 3,
+      }
+      Print("Performance (perf-auto): " .. FormatPairStatistics(test.Condition, GetPairStatistics(mode_pairs)))
+    end
+    -- The closing "on" phase also starts the next pair
+    AutoRun.Chain = { result }
+  end
+end
+
+local function AutoRunOnUpdate(_, elapsed)
+  local phase = AutoRun.Phase
+
+  AutoRun.TickElapsed = AutoRun.TickElapsed + elapsed
+  local tick = AutoRun.TickElapsed >= AUTO_TICK_SECONDS
+  if tick then
+    AutoRun.TickElapsed = 0
+  end
+
+  phase.Elapsed = phase.Elapsed + elapsed
+  if phase.Elapsed > AUTO_SETTLE_SECONDS then
+    phase.Frames = phase.Frames + 1
+    phase.Measured = phase.Measured + elapsed
+    if elapsed > AUTO_MAX_FRAME_SECONDS then phase.Invalid = true end
+  end
+
+  -- Catch up plates that changed between TP and Blizzard, and count TP plates. Runs every 0.5 s in all phases
+  -- alike, so its own cost cancels out in the deltas.
+  if tick then
+    local tp_plates = UpdateDisabledPlates()
+    if phase.Elapsed > AUTO_SETTLE_SECONDS then
+      phase.PlateSum = phase.PlateSum + tp_plates
+      phase.PlateSamples = phase.PlateSamples + 1
+    end
+  end
+
+  if phase.Measured < AutoRun.PhaseSeconds then return end
+
+  FinishAutoPhase()
+  if AutoRunIsDone() then
+    StopAutoRun("enough data")
+  else
+    StartAutoPhase()
+  end
+end
+
+Addon.Debug.StartAutoMeasurement = function(min_plates, phase_seconds)
+  if PerfRunning then
+    Print("Performance: a measurement is already running (/tptp perf-stop to stop perf-auto)")
     return
   end
 
-  seconds = seconds or 10
-  Print(("Performance: A/B test, mode %s, %d s per phase. Don't move the camera."):format(mode, seconds))
+  AutoRun = {
+    MinPlates = min_plates or 10,
+    PhaseSeconds = phase_seconds or 10,
+    PhaseIndex = 0,
+    Pairs = { aura = {}, unit = {} },
+    Chain = {},
+    ValidPhases = 0,
+    DiscardedPhases = 0,
+    TickElapsed = 0,
+    Waiting = false,
+    StartTime = GetTime(),
+  }
+  PerfRunning = true
 
-  MeasureFrameTime(seconds, "A (Blizzard events on)", function(result_a)
-    PerfDisableMode = mode
-    GetPerfFrame():RegisterEvent("NAME_PLATE_UNIT_ADDED")
-    local count = DisableEventsOfAllHiddenBlizzardPlates(mode)
-    Print(("Performance: events switched off on %d hidden Blizzard plates (until /reload)"):format(count))
+  Print(("Performance (perf-auto): started, phases on/aura/on/unit of %d s, min %d TP plates. Stops on its own; /tptp perf-status, /tptp perf-stop."):format(
+    AutoRun.PhaseSeconds, AutoRun.MinPlates))
+  Addon.Debug.PrintLifecycleStats()
 
-    MeasureFrameTime(seconds, "B (Blizzard events off)", function(result_b)
-      Print(("Delta B - A: %+.2f ms/frame, %+.1f fps"):format(
-        result_b.FrameTime - result_a.FrameTime, result_b.FPS - result_a.FPS))
-      for _, source in ipairs(PROFILER_SOURCES) do
-        local a, b = result_a.Profiler[source], result_b.Profiler[source]
-        if a and b then
-          Print(("  %s: %+.3f ms/frame"):format(source, b - a))
-        end
-      end
-      Print("Performance: /reload to restore the events of Blizzard's plates.")
-    end)
-  end)
+  local frame = GetPerfFrame()
+  frame:RegisterEvent("NAME_PLATE_UNIT_ADDED")
+  StartAutoPhase()
+  frame:SetScript("OnUpdate", AutoRunOnUpdate)
+end
+
+Addon.Debug.StopAutoMeasurement = function()
+  if AutoRun then
+    StopAutoRun("stopped by command")
+  else
+    Print("Performance (perf-auto): not running")
+  end
+end
+
+Addon.Debug.PrintAutoMeasurementStatus = function()
+  if AutoRun then
+    PrintAutoRunResult(false)
+  else
+    Print("Performance (perf-auto): not running")
+  end
 end

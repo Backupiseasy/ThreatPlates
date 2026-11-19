@@ -125,8 +125,12 @@ local function ChatCommandDebug(cmd_list)
 	-- TEMPORARY: P6 measurement, see Debug.lua
 	elseif command == "perf" then
 		Addon.Debug.MeasureFrameTime(tonumber(cmd_list[2]))
-	elseif command == "perf-ab" then
-		Addon.Debug.MeasureBlizzardPlateEvents(cmd_list[2], tonumber(cmd_list[3]))
+	elseif command == "perf-auto" then
+		Addon.Debug.StartAutoMeasurement(tonumber(cmd_list[2]), tonumber(cmd_list[3]))
+	elseif command == "perf-status" then
+		Addon.Debug.PrintAutoMeasurementStatus()
+	elseif command == "perf-stop" then
+		Addon.Debug.StopAutoMeasurement()
 	elseif command == "lifecycle-stats" then
 		Addon.Debug.PrintLifecycleStats()
 	elseif command == "debug" then
