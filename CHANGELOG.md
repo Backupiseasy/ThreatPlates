@@ -2,3 +2,4 @@
 
 * Fixed a bug where changes to the size, textures and font of the resource bar were only applied after reloading the UI [PR GH-792 by kirkwor].
 * Fixed a bug where class icons and icons of custom nameplates were shown too large with Masque after reloading the UI until the options were opened [PR GH-792 by kirkwor].
+* Fixed a bug where released versions printed debug messages to the chat and enabled debug commands [PR GH-792 by kirkwor].
