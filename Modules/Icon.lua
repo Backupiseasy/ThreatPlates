@@ -51,9 +51,23 @@ local function GetIconTexture(self)
   return (UseMasque and self.icon) or self
 end
 
+-- Masque sizes the skin's regions from the button size at skinning time, so re-skin after size changes.
+-- The button is anchored to its parent with SetAllPoints, but after a reload its size is not yet resolved
+-- from these anchors and it still reports the size of ActionButtonTemplate. So set its size explicitly
+-- from the parent before re-skinning, otherwise the icon stays too large until it is re-skinned again.
+local function ReSkin(self)
+  if not UseMasque then return end
+
+  local width, height = self:GetParent():GetSize()
+  if width > 0 and height > 0 then
+    self:SetSize(width, height)
+  end
+  self.MasqueGroup:ReSkin(self)
+end
+
 local function SetTPIconTexture(self, texture)
   local icon_texture = self:GetIconTexture()
-  
+
   icon_texture:SetTexture(texture)
 
   if UseBorderlessIcons then
@@ -62,9 +76,7 @@ local function SetTPIconTexture(self, texture)
     icon_texture:SetTexCoord(0, 1, 0, 1)
   end
 
-  if UseMasque then
-    self.MasqueGroup:ReSkin(self)
-  end
+  ReSkin(self)
 end
 
 local function GetParentFrame(self)
@@ -75,17 +87,8 @@ local function SetIconTexture(self, texture_info, unitid)
   local icon = (UseMasque and self.icon) or self
   Addon:SetIconTexture(icon, texture_info, unitid)
 
-  -- Masque sizes the skin's regions from the button size at skinning time, so re-skin after size changes
-  if UseMasque then
-    self.MasqueGroup:ReSkin(self)
-  end
+  ReSkin(self)
 end
-
--- local function ReSkin(self)
---   if UseMasque then
---     self.MasqueGroup:ReSkin(self)
---   end
--- end
 
 -- * Icon is an potentical candidate for converting it to a class, I guess
 function IconModule.CreateIcon(widget, parent)
@@ -108,7 +111,7 @@ function IconModule.CreateIcon(widget, parent)
   icon.GetIconTexture = GetIconTexture
   icon.GetParentFrame = GetParentFrame
   icon.SetTPIconTexture = SetTPIconTexture
-  --icon.ReSkin = ReSkin
+  icon.ReSkin = ReSkin
 
   return icon
 end

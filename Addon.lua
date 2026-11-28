@@ -173,7 +173,11 @@ function Addon:CheckForFirstStartUp()
   end
 
   local new_version = tostring(Meta("version"))
-  if db.version ~= "" and db.version ~= new_version then
+  -- Settings saved by a development version (from the repository, not packaged) have no version number. As
+  -- development versions already migrate settings to the latest format, migrating them again would run all
+  -- migrations ever written on settings that are already in the current format.
+  -- The version keyword is assembled at runtime, as the packager would replace it otherwise.
+  if db.version ~= "" and db.version ~= new_version and db.version ~= ("@" .. "project-version" .. "@") then
     -- migrate and/or remove any old DB entries
     Addon.MigrateDatabase(db.version)
   end
