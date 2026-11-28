@@ -1,4 +1,9 @@
 ------------------------------------------------------
+13.3.12 (2026-11-28)
+------------------------------------------------------
+* Fixed a bug where changes to the size, textures and font of the resource bar were only applied after reloading the UI [PR GH-792 by kirkwor].
+
+------------------------------------------------------
 13.3.11 (2026-11-28)
 ------------------------------------------------------
 * Fixed a Lua error when opening Blizzard's settings from Threat Plates' options, caused by a change of Blizzard's settings API. The button now opens Blizzard's nameplate settings directly.

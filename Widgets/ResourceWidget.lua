@@ -353,6 +353,14 @@ end
 
 function Widget:UpdateSettings()
   self.db = Addon.db.profile.ResourceWidget
+
+  -- Target-only widgets skip the usual plate layout pass, so width, height,
+  -- and anchor changes never reached the bar until the next reload.
+  -- The options also call UpdateSettings for a disabled widget, which must not show the bar again.
+  if WidgetFrame and self:IsEnabled() then
+    self:UpdateLayout()
+    self:PLAYER_TARGET_CHANGED()
+  end
 end
 
 --function Widget:UpdateAllFramesAfterSettingsUpdate()
