@@ -9403,7 +9403,9 @@ CreateCustomNameplateEntry = function(index)
             order = 20,
             set = function(info, val)
               SetValue(info, val)
-              CustomPlateSetIcon(index)
+              -- Enabling the automatic icon overwrites the stored icon, so restore a spell entered before when disabling it
+              local custom_plate = db.uniqueSettings[index]
+              CustomPlateSetIcon(index, not val and (custom_plate.SpellID or custom_plate.SpellName) or nil)
             end,
             arg = { "uniqueSettings", index, "UseAutomaticIcon" },
             desc = L["Find a suitable icon based on the current trigger. For Unit triggers, the preview does not work. For multi-value triggers, the preview always is the icon of the first trigger entered."],
