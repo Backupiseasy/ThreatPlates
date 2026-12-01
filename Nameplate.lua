@@ -2448,7 +2448,7 @@ else
     end,
     -- Tanks in WoW Classic Season of Discovery:
     SHAMAN = function()
-      return Addon.PlayerIsTank
+      return Addon.PlayerIsTank -- Set in UNIT_AURA (Season of Discovery) or WEAPON_ENCHANT_CHANGED (WoW Forever)
     end,
     WARLOCK = function()
       return Addon.PlayerIsTank
@@ -2566,7 +2566,52 @@ else
     RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     -- As these events don't fire after login, call them directly to initialize Addon.PlayerIsTank
     Addon:RUNE_UPDATED()
-  end  
+  end
+
+  -- "WoW Forever": Shamans tank with Rockbiter Weapon, which is a temporary weapon enchant, not an aura. Its
+  -- tooltip says that it causes additional threat on its own (from level 1); the talent Spirit Weapons only adds
+  -- to it (+30% threat with Rockbiter Weapon, -30% without it), so it is not required. Enchant IDs of all Rockbiter
+  -- Weapon ranks (spells 8017, 8018, 8019, 10399, 16314, 16315, 16316) according to Wowhead's Forever database
+  -- (2026-11). Forever has no dual wield, so only the main hand is checked.
+  if Addon.IS_FOREVER and Addon.PlayerClass == "SHAMAN" then
+    local GetTemporaryEnchantmentInfo = C_PaperDollInfo.GetTemporaryEnchantmentInfo
+    local INVSLOT_MAINHAND = INVSLOT_MAINHAND or 16
+    local ROCKBITER_WEAPON_ENCHANT_IDS = {
+      [29] = true, [6] = true, [1] = true, [503] = true, [1663] = true, [683] = true, [1664] = true,
+    }
+
+    local function UpdateRockbiterWeaponTank()
+      local enchant_info = GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
+      local enchant_id = enchant_info and enchant_info.enchantID
+      -- Not documented as secret and not secret in combat (verified in-game 2026-11), but if it ever is, keep the
+      -- previous value. Note: C_Item.GetWeaponEnchantInfo returned no enchant for Rockbiter Weapon (hasEnchant = false).
+      if IsSecretValueTP(enchant_id) then return false end
+
+      local is_tank = ROCKBITER_WEAPON_ENCHANT_IDS[enchant_id] == true
+      local changed = is_tank ~= Addon.PlayerIsTank
+      Addon.PlayerIsTank = is_tank
+      return changed
+    end
+
+    -- Unlike stances or forms, applying or removing Rockbiter Weapon causes no other update of the nameplates, so
+    -- visible nameplates are restyled here if the role changed
+    function Addon:WEAPON_ENCHANT_CHANGED()
+      if UpdateRockbiterWeaponTank() and Addon.db.profile.optionRoleDetectionAutomatic then
+        for _, tp_frame in Addon:GetActiveThreatPlates() do
+          StyleModule.Update(tp_frame)
+        end
+      end
+    end
+
+    -- SPELLS_CHANGED fires after login/reload. It also covers unequipping and re-equipping the enchanted weapon, as
+    -- WEAPON_ENCHANT_CHANGED does not fire then (verified in-game 2026-11)
+    Addon.SPELLS_CHANGED = Addon.WEAPON_ENCHANT_CHANGED
+
+    RegisterEvent("WEAPON_ENCHANT_CHANGED")
+    RegisterEvent("SPELLS_CHANGED")
+    -- Addon.db does not exist yet at file load, and there are no nameplates to restyle
+    UpdateRockbiterWeaponTank()
+  end
 
   -- No need to check here for (Addon.IS_WRATH_CLASSIC and Addon.PlayerClass == "DEATHKNIGHT") as deathknights
   -- are only available in Wrath Classic
