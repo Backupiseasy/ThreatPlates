@@ -6,6 +6,7 @@
 * Fixed a bug where released versions printed debug messages to the chat and enabled debug commands [PR GH-792 by kirkwor].
 * Fixed a bug where custom nameplates showed a question mark icon instead of the entered icon after enabling and disabling "Automatic Icon".
 * Changed the automatic role detection on WoW Forever to detect Shamans with Rockbiter Weapon as tanks [Comment #100002517].
+* Updated TOC version for Patch 12.1.7 for WoW Mainline.
 
 ------------------------------------------------------
 13.3.11 (2026-11-28)
