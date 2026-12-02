@@ -1178,11 +1178,21 @@ function Addon.SetNamePlateClickThrough()
   end
 end
 
+-- Plates are reused for other units, so only remove the entry if it still belongs to this plate.
+local function RemovePlateByGUID(plate, guid)
+  if guid and not IsSecretValueTP(guid) and PlatesByGUID[guid] == plate then
+    PlatesByGUID[guid] = nil
+  end
+end
+
 -- Re-reads unit data from WoW APIs: name/class/level/reaction/GUID/cast-state, plate bookkeeping,
 -- threat. Skippable by callers that only need to re-derive presentation from data that hasn't
 -- actually changed (local settings/profile changes, not server-side unit events).
 local function RefreshUnitData(tp_frame, plate, unitid)
   local unit = tp_frame.unit
+
+  -- The unit can change without NAME_PLATE_UNIT_REMOVED being fired before (see ScheduleNameplateRevalidation)
+  RemovePlateByGUID(plate, unit.guid)
 
   -- Initialize unit data for which there are no events when players enters world or that
   -- do not change over the nameplate lifetime
@@ -1818,11 +1828,7 @@ function Addon:NAME_PLATE_UNIT_REMOVED(unitid)
   tp_frame.Active = false
 
   PlatesByUnit[unitid] = nil
-  if not Addon.HAS_MIDNIGHT_API then
-    if tp_frame.unit.guid then -- maybe hide directly after create with unit added?
-      PlatesByGUID[tp_frame.unit.guid] = nil
-    end
-  end
+  RemovePlateByGUID(plate, tp_frame.unit.guid)
 
   --ElementsPlateUnitRemoved(tp_frame)
   Widgets:OnUnitRemoved(tp_frame, tp_frame.unit)
