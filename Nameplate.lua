@@ -35,9 +35,9 @@ local CastbarChannelDirection = Enum.StatusBarTimerDirection and Enum.StatusBarT
 local WrapTextInColor = C_ColorUtil and C_ColorUtil.WrapTextInColor
 local GetClassColor = C_ClassColor and C_ClassColor.GetClassColor
 local UnitChannelDuration, UnitCastingDuration, UnitEmpoweredChannelDuration = UnitChannelDuration, UnitCastingDuration, UnitEmpoweredChannelDuration
--- Constants.CharacterNameSeparatorConsts only exists on WoW Forever (confirmed: not present on live
--- Retail/Midnight or any Classic flavor as of 2026-09-23) - fall back to the literal separators every
--- other client hardcodes for realm names.
+-- Constants.CharacterNameSeparatorConsts exists on WoW Forever and on Retail from patch 12.1.7 on (Blizzard's
+-- NameUtil uses it there), but not on Classic - fall back to the literal separator these clients hardcode for
+-- realm names.
 local NAME_REALM_SEPARATOR = Constants.CharacterNameSeparatorConsts and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_REALMNAME_SEPARATOR or "-"
 local GetUnitNameWithSurname = Addon.GetUnitNameWithSurname
 
@@ -2469,7 +2469,7 @@ else
 
   local PlayerIsTankByClassFunction = PLAYER_IS_TANK_BY_CLASS[Addon.PlayerClass] or PLAYER_IS_TANK_BY_CLASS["DEFAULT"]
 
-  -- UnitHasEffectivelyTankAura (WoW Forever 1.60.1+) is what Blizzard's PlayerUtil.IsPlayerEffectivelyTank uses.
+  -- UnitHasEffectivelyTankAura (WoW Forever 1.60.1+, Retail 12.1.7+, but only used here before Mists) is what Blizzard's PlayerUtil.IsPlayerEffectivelyTank uses.
   -- It also works in combat, where GetPlayerAuraBySpellID (see UNIT_AURA below) returns nil for secret auras.
   -- As it is not documented which auras count, it only adds to the class-based detection instead of replacing it.
   -- The result can be secret (SecretWhenUnitIdentityRestricted), then fall back to the class-based detection.
