@@ -960,6 +960,10 @@ local function ThreatPlatesIsActive(unitid)
   end
 end
 
+-- Used by /tptp diagnose to compare the expected with the actual state of a nameplate
+Addon.IgnoreUnitForThreatPlates = IgnoreUnitForThreatPlates
+Addon.ThreatPlatesIsActive = ThreatPlatesIsActive
+
 -- Hide ThreatPlates nameplates if Blizzard nameplates should be shown for friendly/enemy units
 local function SetVisibilityOfBlizzardNameplate(UnitFrame, unitid)
   -- Not sure if unit.reaction will always be correctly set here, so:

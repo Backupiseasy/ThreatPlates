@@ -157,10 +157,81 @@ local function GetAnchoring(tp_frame, unit_frame)
 	return (ok and tostring(unit_frame ~= nil and anchor == unit_frame)) or "error"
 end
 
+-- A frame without position (e.g., anchored to a released unit frame) is not drawn. Frames anchored to a restricted
+-- region cannot be measured, so they are never reported.
+local function HasNoPosition(tp_frame, anchoring)
+	if anchoring == "restricted" then return false end
+	local ok, left = pcall(tp_frame.GetLeft, tp_frame)
+	return not ok or left == nil
+end
+
+local function GetPlateUnit(plate)
+	return plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
+end
+
+local function AddDeviation(deviations, code, text)
+	deviations[#deviations + 1] = text
+	deviations.codes[#deviations.codes + 1] = code
+end
+
+-- Compares a nameplate with the state expected from the unit and the settings. Returns a list of deviations (empty
+-- if there are none) with the codes for the diagnosis code in field codes, or nil if the nameplate cannot be checked:
+-- no unit, no Threat Plates frame, or a unit that Threat Plates leaves to Blizzard (second return value true then).
+local function GetPlateDeviations(plate)
+	local unitid, tp_frame, unit_frame = GetPlateUnit(plate), plate.TPFrame, plate.UnitFrame
+	if not unitid or not tp_frame then return end
+	if Addon.IgnoreUnitForThreatPlates(unitid) then return nil, true end
+
+	local deviations = { codes = {} }
+
+	-- Threat Plates' data must belong to this nameplate's unit
+	local tp_unitid = tp_frame.unit and tp_frame.unit.unitid
+	if tp_unitid ~= unitid then
+		AddDeviation(deviations, "U", "TP unit is " .. tostring(tp_unitid))
+	end
+	local registered_frame = Addon.PlatesByUnit[unitid]
+	if registered_frame ~= tp_frame then
+		AddDeviation(deviations, "R", "unit registered for " .. ((registered_frame and registered_frame:GetName()) or "no frame"))
+	end
+
+	-- Threat Plates decides between its own and Blizzard's nameplate by the unit's reaction when the nameplate is
+	-- added or the reaction changes, so a missed reaction change shows up as a different stored reaction
+	local reaction = Addon.GetUnitReactionToPlayer(unitid)
+	local tp_reaction = tp_frame.unit and tp_frame.unit.reaction
+	if tp_unitid == unitid and tp_reaction and not IsSecretValueTP(reaction) and (reaction > 4) ~= (tp_reaction == "FRIENDLY") then
+		AddDeviation(deviations, "F", "TP reaction is " .. tp_reaction)
+	end
+
+	local tp_expected = Addon.ThreatPlatesIsActive(unitid)
+	if (tp_frame.Active == true) ~= tp_expected then
+		if tp_expected then
+			AddDeviation(deviations, "A", "TP expected, but not active")
+		else
+			AddDeviation(deviations, "I", "Blizzard expected, but TP active")
+		end
+	end
+
+	if unit_frame and not unit_frame:IsForbidden() and plate:IsVisible() then
+		local blizzard_visible = unit_frame:IsVisible()
+		if tp_expected and blizzard_visible then
+			AddDeviation(deviations, "B", "Blizzard visible")
+		elseif not tp_expected and not blizzard_visible then
+			AddDeviation(deviations, "N", "Blizzard not visible")
+		end
+	end
+
+	return deviations
+end
+
 local function PrintPlateDiagnosis(plate, prefix)
 	local unit_frame = plate.UnitFrame
-	local unitid = plate.namePlateUnitToken or (unit_frame and unit_frame.unit)
+	local unitid = GetPlateUnit(plate)
 	local tp_frame = plate.TPFrame
+
+	local deviations, ignored = GetPlateDeviations(plate)
+	if deviations and #deviations > 0 then
+		prefix = prefix .. "! "
+	end
 
 	local info = { prefix .. plate:GetName(), tostring(unitid) }
 
@@ -170,16 +241,30 @@ local function PrintPlateDiagnosis(plate, prefix)
 	end
 
 	if tp_frame then
-		local anchoring = GetAnchoring(tp_frame, unit_frame)
-		if anchoring ~= "restricted" then
-			local ok_left, left = pcall(tp_frame.GetLeft, tp_frame)
-			anchoring = anchoring .. ", left=" .. ((ok_left and DiagnoseValue(left)) or "error")
+		local tp_unit = tp_frame.unit or {}
+		local tp_info = "TP: active=" .. tostring(tp_frame.Active) .. ", unit=" .. tostring(tp_unit.unitid) ..
+			", reaction=" .. tostring(tp_unit.reaction) .. ", style=" .. tostring(tp_frame.stylename)
+
+		-- Shown only differs from visible if the nameplate itself is hidden
+		local shown, visible = tp_frame:IsShown(), tp_frame:IsVisible()
+		if shown ~= visible then
+			tp_info = tp_info .. ", shown=" .. tostring(shown)
+		end
+		tp_info = tp_info .. ", visible=" .. tostring(visible)
+
+		-- A visible nameplate can still be invisible because of its transparency
+		local alpha = tp_frame:GetAlpha()
+		if IsSecretValueTP(alpha) or alpha < 1 then
+			tp_info = tp_info .. ", alpha=" .. DiagnoseValue(alpha)
 		end
 
-		info[#info + 1] = "TP: active=" .. tostring(tp_frame.Active) .. ", unit=" .. tostring(tp_frame.unit and tp_frame.unit.unitid ~= nil) ..
-			", style=" .. tostring(tp_frame.stylename) .. ", shown=" .. tostring(tp_frame:IsShown()) ..
-			", visible=" .. tostring(tp_frame:IsVisible()) .. ", alpha=" .. DiagnoseValue(tp_frame:GetAlpha()) ..
-			", scale=" .. DiagnoseValue(tp_frame:GetScale()) .. ", anchored=" .. anchoring
+		local anchoring = GetAnchoring(tp_frame, unit_frame)
+		tp_info = tp_info .. ", anchored=" .. anchoring
+		if HasNoPosition(tp_frame, anchoring) then
+			tp_info = tp_info .. ", no position"
+		end
+
+		info[#info + 1] = tp_info
 	else
 		info[#info + 1] = "TP: no frame"
 	end
@@ -190,6 +275,12 @@ local function PrintPlateDiagnosis(plate, prefix)
 		info[#info + 1] = "Blizzard: forbidden"
 	else
 		info[#info + 1] = "Blizzard: visible=" .. tostring(unit_frame:IsVisible()) .. ", TP=" .. tostring(unit_frame.ThreatPlates ~= nil)
+	end
+
+	if ignored then
+		info[#info + 1] = "ignored by TP"
+	elseif deviations and #deviations > 0 then
+		info[#info + 1] = "DEVIATION: " .. table.concat(deviations, ", ")
 	end
 
 	Addon.Logging.Print(table.concat(info, " | "))
@@ -400,7 +491,11 @@ end
 --   b=<Blizzard's nameplates for friendly units><for enemy units>
 --   a=<friendly automation><enemy automation><show friendly in instances><hide friendly in instances> (N none, S show in combat, H hide in combat)
 --   o=<codes of other addons in DIAGNOSE_OTHER_ADDONS> ("-": none)
---   n=<nameplates>,<TP active>,<TP visible>,<Blizzard visible>,<TP not anchored to Blizzard's unit frame>
+--   n=<nameplates>,<TP active>,<TP visible>,<Blizzard visible>,<TP not anchored to Blizzard's unit frame>,<nameplates deviating from the expected state>
+--   p=<code><number of nameplates>,... per deviation or state in the order of PLATE_STATE_CODES ("-": none):
+--     U TP unit differs, R unit registered for another frame, F TP reaction differs, A TP expected but not active,
+--     I Blizzard expected but TP active, B Blizzard visible, N Blizzard not visible, P TP active without position,
+--     T TP active with alpha 0, H Blizzard's unit frame without TP hook, G ignored by TP
 --   t=<target exists><target has nameplate>
 --   e=<Lua errors, see GetLuaErrorCode>
 local AUTOMATION_CODES = { NONE = "N", SHOW_COMBAT = "S", HIDE_COMBAT = "H" }
@@ -417,6 +512,62 @@ local function GetVisibilityCode(visibility)
 	return table.concat(groups, ".")
 end
 
+local function CountDeviatingPlates(plates)
+	local count = 0
+	for _, plate in ipairs(plates) do
+		local deviations = GetPlateDeviations(plate)
+		if deviations and #deviations > 0 then
+			count = count + 1
+		end
+	end
+	return count
+end
+
+-- Order of the codes in the part p of the diagnosis code: deviations (see GetPlateDeviations), then states of
+-- nameplates that are not deviations on their own
+local PLATE_STATE_CODES = { "U", "R", "F", "A", "I", "B", "N", "P", "T", "H", "G" }
+
+-- Returns the number of nameplates per deviation or state, e.g., "F1,A1,B1", or "-" if there are none
+local function GetPlateStatesCode(plates)
+	local counts = {}
+	local function Count(code)
+		counts[code] = (counts[code] or 0) + 1
+	end
+
+	for _, plate in ipairs(plates) do
+		local deviations, ignored = GetPlateDeviations(plate)
+		if deviations then
+			for _, code in ipairs(deviations.codes) do
+				Count(code)
+			end
+		elseif ignored then
+			Count("G")
+		end
+
+		local tp_frame, unit_frame = plate.TPFrame, plate.UnitFrame
+		if tp_frame and tp_frame.Active then
+			if HasNoPosition(tp_frame, GetAnchoring(tp_frame, unit_frame)) then
+				Count("P")
+			end
+			local alpha = tp_frame:GetAlpha()
+			if not IsSecretValueTP(alpha) and alpha == 0 then
+				Count("T")
+			end
+		end
+		if unit_frame and not unit_frame:IsForbidden() and not unit_frame.ThreatPlates then
+			Count("H")
+		end
+	end
+
+	local parts = {}
+	for _, code in ipairs(PLATE_STATE_CODES) do
+		if counts[code] then
+			parts[#parts + 1] = code .. counts[code]
+		end
+	end
+	return (#parts > 0 and table.concat(parts, ",")) or "-"
+end
+
 local function GetNameplatesCode(plates)
 	local active, tp_visible, blizzard_visible, not_anchored = 0, 0, 0, 0
 	for _, plate in ipairs(plates) do
@@ -430,7 +581,7 @@ local function GetNameplatesCode(plates)
 			blizzard_visible = blizzard_visible + 1
 		end
 	end
-	return #plates .. "," .. active .. "," .. tp_visible .. "," .. blizzard_visible .. "," .. not_anchored
+	return #plates .. "," .. active .. "," .. tp_visible .. "," .. blizzard_visible .. "," .. not_anchored .. "," .. CountDeviatingPlates(plates)
 end
 
 local function GetDiagnosisCode(db, plates, target_plate, lua_errors_code)
@@ -475,6 +626,7 @@ local function GetDiagnosisCode(db, plates, target_plate, lua_errors_code)
 	parts[#parts + 1] = "o=" .. ((#other_addons > 0 and table.concat(other_addons, ",")) or "-")
 
 	parts[#parts + 1] = "n=" .. GetNameplatesCode(plates)
+	parts[#parts + 1] = "p=" .. GetPlateStatesCode(plates)
 	parts[#parts + 1] = "t=" .. BoolCode(UnitExists("target")) .. BoolCode(target_plate ~= nil)
 	parts[#parts + 1] = "e=" .. lua_errors_code
 
@@ -534,7 +686,8 @@ local function PrintNameplateDiagnosis()
 	PrintSection("Nameplates")
 	local plates = C_NamePlate.GetNamePlates()
 	local target_plate = C_NamePlate.GetNamePlateForUnit("target")
-	Addon.Logging.Print("Nameplates:", #plates, "- Target:", tostring(UnitExists("target")), "- Target has nameplate:", tostring(target_plate ~= nil))
+	Addon.Logging.Print("Nameplates:", #plates, "- Target:", tostring(UnitExists("target")), "- Target has nameplate:", tostring(target_plate ~= nil),
+		"- Deviating (marked with !):", CountDeviatingPlates(plates))
 
 	if target_plate then
 		PrintPlateDiagnosis(target_plate, "* ")

@@ -31,6 +31,19 @@ HIDE_OPTIONS = {"N": "HideNormal", "B": "HideBoss", "E": "HideElite", "G": "Hide
 AUTOMATION_CODES = {"N": "none", "S": "show in combat", "H": "hide in combat"}
 OTHER_ADDONS = {"PL": "Plater", "PY": "Platynator", "KN": "Kui_Nameplates", "NP": "NeatPlates", "TP": "TidyPlates",
                 "EU": "ElvUI", "BB": "BetterBlizzPlates", "AI": "AdvancedInterfaceOptions"}
+PLATE_STATE_CODES = {
+    "U": "TP unit differs",
+    "R": "unit registered for another frame",
+    "F": "TP reaction differs",
+    "A": "TP expected, but not active",
+    "I": "Blizzard expected, but TP active",
+    "B": "Blizzard visible",
+    "N": "Blizzard not visible",
+    "P": "TP active without position",
+    "T": "TP active with alpha 0",
+    "H": "Blizzard's unit frame without TP hook",
+    "G": "ignored by TP",
+}
 
 
 def decode(code: str) -> str:
@@ -96,9 +109,14 @@ def describe(text: str) -> list[str]:
         lines.append("Other addons: " + (", ".join(other_addons) or "none"))
 
     if "n" in parts:
-        values = (parts["n"].split(",") + ["?"] * 5)[:5]
+        values = (parts["n"].split(",") + ["?"] * 6)[:6]
         lines.append("Nameplates: {}, TP active: {}, TP visible: {}, Blizzard visible: {}, "
-                     "TP not anchored to Blizzard's unit frame: {}".format(*values))
+                     "TP not anchored to Blizzard's unit frame: {}, deviating from expected state: {}".format(*values))
+
+    if "p" in parts:
+        states = [f"{PLATE_STATE_CODES.get(state[:1], state[:1])}: {state[1:]}"
+                  for state in parts["p"].split(",") if state != "-"]
+        lines.append("Nameplate deviations/states: " + (", ".join(states) or "none"))
 
     if "t" in parts:
         lines.append(f"Target exists: {flag(parts['t'][:1])}, target has nameplate: {flag(parts['t'][1:2])}")
