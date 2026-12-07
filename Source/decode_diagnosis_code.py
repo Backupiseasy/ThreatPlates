@@ -3,7 +3,7 @@
 Usage: python decode_diagnosis_code.py <code>
 
 The code is the output of LibDeflate:EncodeForPrint(LibDeflate:CompressDeflate(text)), text being parts
-separated by ";" (see GetDiagnosisCode in Commands.lua for the format).
+separated by ";" (see GetDiagnosisCode in Debug.lua for the format).
 """
 import sys
 import zlib
