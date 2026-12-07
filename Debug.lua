@@ -4,12 +4,16 @@ local ADDON_NAME, Addon = ...
 
 -- WoW APIs
 local LoadAddOn = C_AddOns and C_AddOns.LoadAddOn or _G.LoadAddOn
--- Same as Addon.IsSecretValue, which is defined later in the load order (Compatibility.lua)
-local IsSecretValueTP = _G.issecretvalue or function() return false end
+local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
 
 -- ThreatPlates APIs
 local Debug = Addon.Debug
 local Meta = Addon.Meta
+
+-- Addon.IsSecretValue is defined later in the load order (Compatibility.lua), so it is looked up on each call
+local function IsSecretValueTP(value)
+	return Addon.IsSecretValue(value)
+end
 
 --------------------------------------------------------------------------------------------------
 -- Local variables
@@ -730,7 +734,7 @@ local function GetDiagnosisCode(db, plates, target_plate, lua_errors_code)
 
 	local other_addons = {}
 	for _, other_addon in ipairs(DIAGNOSE_OTHER_ADDONS) do
-		if C_AddOns.IsAddOnLoaded(other_addon[1]) then
+		if IsAddOnLoaded(other_addon[1]) then
 			other_addons[#other_addons + 1] = other_addon[2]
 		end
 	end
@@ -781,7 +785,7 @@ local function PrintNameplateDiagnosis()
 
 	local other_addons = {}
 	for _, other_addon in ipairs(DIAGNOSE_OTHER_ADDONS) do
-		if C_AddOns.IsAddOnLoaded(other_addon[1]) then
+		if IsAddOnLoaded(other_addon[1]) then
 			other_addons[#other_addons + 1] = other_addon[1]
 		end
 	end
