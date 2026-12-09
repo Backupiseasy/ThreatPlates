@@ -509,44 +509,18 @@ secret-value-safe/modern API code path — keep `Addon.ExpansionIsAtLeastMidnigh
 ruleset/feature decisions. Full findings, confirmed fixes, and the open-items list:
 `Source/Wiki/wow-forever-compatibility.md`.
 
-### SavedVariables can be `nil` at `ADDON_LOADED` — confirmed client bug, confirmed NOT addon-fixable
+### SavedVariables not loading on "WoW Forever" beta — client bug, fixed by Blizzard
 
-Confirmed independently by another addon author on Discord: on some clients (observed on "WoW Forever"), the
-SavedVariables global table (`ThreatPlatesDB`) can still be `nil` when `ADDON_LOADED` fires — the event
-`AceAddon-3.0` uses to trigger `OnInitialize`. The Discord report suggested it's "only reliably populated
-later, by `PLAYER_LOGIN`" - **this addon's own live testing disproved that** for at least one affected
-client: see below.
+On early "WoW Forever" beta builds, `ThreatPlatesDB` was never loaded (`nil` at `ADDON_LOADED` and later), so
+settings were lost after every `/reload` or relog, although the SavedVariables file on disk was correct.
+Blizzard fixed this in Forever build 70009 ("Fixed SavedVariables not loading", warcraft.wiki.gg,
+Patch 1.60.1/API changes); confirmed fixed in-game (2026-12). The addon has no workaround for it and needs none.
 
-**No source-code fix is in this codebase for this** — two attempts were tried and reverted after live
-testing showed neither worked; see `Source/Wiki/wow-forever-compatibility.md` fixes #21-#23 for the full
-diagnostic trail (a stray `CreateAceDatabase()` call unconditionally re-run at `PLAYER_LOGIN`, then a
-correctly-deferred-but-still-insufficient version that never touched the SV global before `PLAYER_LOGIN`).
-Both are gone from `Addon.lua` now - do not re-add either pattern without new evidence, since both are
-confirmed dead ends on the client where this was diagnosed:
-
-- **Why re-running `CreateAceDatabase()` at `PLAYER_LOGIN` doesn't work**: `AceDB-3.0.lua`'s `AceDB:New()`
-  does `tbl = _G[name]; if not tbl then tbl = {}; _G[name] = tbl end` - the moment it sees the global as
-  `nil`, it creates a blank table and assigns it into that global itself, synchronously. Calling
-  `CreateAceDatabase()` while `ThreatPlatesDB` is still `nil` means the global is never `nil` again for the
-  rest of the session regardless of whether the client ever actually injects the real saved data afterwards,
-  so a later nil-check-based "recovery" can't tell "real data arrived" apart from "still reading back our
-  own blank placeholder".
-- **Why deferring the entire AceDB setup to `PLAYER_LOGIN` (never touching the global before then) doesn't
-  work either**: a purely observational polling watcher (object-identity-based, not content-based, so it
-  couldn't be fooled by the addon's own setup code writing real-looking values - e.g. computed frame sizes -
-  into a fresh blank profile) found that `ThreatPlatesDB` never receives real data at all on the affected
-  client - not at `ADDON_LOADED`, not at `PLAYER_LOGIN`, not within 30 seconds afterward, and not even
-  across a full logout/login (character-select cycle, not just `/reload`). The only table-identity change
-  observed in every test was the addon's own blank `AceDB:New()`-created placeholder - never an external
-  reassignment.
-
-**Conclusion**: the SavedVariables *file* itself was confirmed correct and current on disk in every test -
-saving works. Only loading is affected, and it fails unconditionally on the affected client, not just after
-`/reload`. Since addons have no file-I/O API to read SavedVariables themselves, **there is no addon-side fix
-possible** - the client itself must inject the data, and on the affected client it apparently never does.
-Treat this as a client bug to report upstream (to whoever maintains that client/product), not something to
-keep chasing with more addon-side event-timing fixes, unless new evidence (e.g. a different affected client,
-or a confirmed later trigger point) emerges.
+If SavedVariables ever fail to load again, it is a client problem: do not add event-timing workarounds.
+Re-running `CreateAceDatabase()` later cannot work, because `AceDB:New()` itself assigns a blank table to a
+`nil` global (`tbl = _G[name]; if not tbl then tbl = {}; _G[name] = tbl end`), so later code cannot tell real
+data from that placeholder. Both workarounds tried back then were disproved in-game and reverted
+(`Source/Wiki/wow-forever-compatibility.md`, fixes #21-#23).
 
 ### Features intentionally disabled on `feature/midnight`
 

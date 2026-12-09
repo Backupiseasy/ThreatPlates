@@ -35,9 +35,9 @@ local CastbarChannelDirection = Enum.StatusBarTimerDirection and Enum.StatusBarT
 local WrapTextInColor = C_ColorUtil and C_ColorUtil.WrapTextInColor
 local GetClassColor = C_ClassColor and C_ClassColor.GetClassColor
 local UnitChannelDuration, UnitCastingDuration, UnitEmpoweredChannelDuration = UnitChannelDuration, UnitCastingDuration, UnitEmpoweredChannelDuration
--- Constants.CharacterNameSeparatorConsts only exists on WoW Forever (confirmed: not present on live
--- Retail/Midnight or any Classic flavor as of 2026-09-23) - fall back to the literal separators every
--- other client hardcodes for realm names.
+-- Constants.CharacterNameSeparatorConsts exists on WoW Forever and on Retail from patch 12.1.7 on (Blizzard's
+-- NameUtil uses it there), but not on Classic - fall back to the literal separator these clients hardcode for
+-- realm names.
 local NAME_REALM_SEPARATOR = Constants.CharacterNameSeparatorConsts and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_REALMNAME_SEPARATOR or "-"
 local GetUnitNameWithSurname = Addon.GetUnitNameWithSurname
 
@@ -1178,11 +1178,21 @@ function Addon.SetNamePlateClickThrough()
   end
 end
 
+-- Plates are reused for other units, so only remove the entry if it still belongs to this plate.
+local function RemovePlateByGUID(plate, guid)
+  if guid and not IsSecretValueTP(guid) and PlatesByGUID[guid] == plate then
+    PlatesByGUID[guid] = nil
+  end
+end
+
 -- Re-reads unit data from WoW APIs: name/class/level/reaction/GUID/cast-state, plate bookkeeping,
 -- threat. Skippable by callers that only need to re-derive presentation from data that hasn't
 -- actually changed (local settings/profile changes, not server-side unit events).
 local function RefreshUnitData(tp_frame, plate, unitid)
   local unit = tp_frame.unit
+
+  -- The unit can change without NAME_PLATE_UNIT_REMOVED being fired before (see ScheduleNameplateRevalidation)
+  RemovePlateByGUID(plate, unit.guid)
 
   -- Initialize unit data for which there are no events when players enters world or that
   -- do not change over the nameplate lifetime
@@ -1818,11 +1828,7 @@ function Addon:NAME_PLATE_UNIT_REMOVED(unitid)
   tp_frame.Active = false
 
   PlatesByUnit[unitid] = nil
-  if not Addon.HAS_MIDNIGHT_API then
-    if tp_frame.unit.guid then -- maybe hide directly after create with unit added?
-      PlatesByGUID[tp_frame.unit.guid] = nil
-    end
-  end
+  RemovePlateByGUID(plate, tp_frame.unit.guid)
 
   --ElementsPlateUnitRemoved(tp_frame)
   Widgets:OnUnitRemoved(tp_frame, tp_frame.unit)
@@ -2463,7 +2469,7 @@ else
 
   local PlayerIsTankByClassFunction = PLAYER_IS_TANK_BY_CLASS[Addon.PlayerClass] or PLAYER_IS_TANK_BY_CLASS["DEFAULT"]
 
-  -- UnitHasEffectivelyTankAura (WoW Forever 1.60.1+) is what Blizzard's PlayerUtil.IsPlayerEffectivelyTank uses.
+  -- UnitHasEffectivelyTankAura (WoW Forever 1.60.1+, Retail 12.1.7+, but only used here before Mists) is what Blizzard's PlayerUtil.IsPlayerEffectivelyTank uses.
   -- It also works in combat, where GetPlayerAuraBySpellID (see UNIT_AURA below) returns nil for secret auras.
   -- As it is not documented which auras count, it only adds to the class-based detection instead of replacing it.
   -- The result can be secret (SecretWhenUnitIdentityRestricted), then fall back to the class-based detection.
