@@ -35,9 +35,9 @@ local CastbarChannelDirection = Enum.StatusBarTimerDirection and Enum.StatusBarT
 local WrapTextInColor = C_ColorUtil and C_ColorUtil.WrapTextInColor
 local GetClassColor = C_ClassColor and C_ClassColor.GetClassColor
 local UnitChannelDuration, UnitCastingDuration, UnitEmpoweredChannelDuration = UnitChannelDuration, UnitCastingDuration, UnitEmpoweredChannelDuration
--- Constants.CharacterNameSeparatorConsts only exists on WoW Forever (confirmed: not present on live
--- Retail/Midnight or any Classic flavor as of 2026-09-23) - fall back to the literal separators every
--- other client hardcodes for realm names.
+-- Constants.CharacterNameSeparatorConsts exists on WoW Forever and on Retail from patch 12.1.7 on (Blizzard's
+-- NameUtil uses it there), but not on Classic - fall back to the literal separator these clients hardcode for
+-- realm names.
 local NAME_REALM_SEPARATOR = Constants.CharacterNameSeparatorConsts and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_REALMNAME_SEPARATOR or "-"
 local GetUnitNameWithSurname = Addon.GetUnitNameWithSurname
 
@@ -508,6 +508,10 @@ local function SetUnitAttributeReaction(unit, unitid)
   end
 
   unit.IsTapDenied = _G.UnitIsTapDenied(unitid)
+
+  -- Initialized here so that Addon:UNIT_FLAGS also detects the first change of attackability after the
+  -- nameplate was added (e.g., a unit that becomes attackable when leaving stealth and attacking)
+  unit.CanAttack = UnitCanAttack("player", unitid)
 end
 
 local function SetUnitAttributeLevel(unit, unitid)
@@ -672,7 +676,7 @@ local function OnStartCasting(tp_frame, unitid, cast_guid, event_spell_id, castb
   -- unit.CustomStyleCast/.PreviousCustomStyleCast state that was never set on this client.
   if not Addon.HAS_MIDNIGHT_API then
     if StyleModule.CastTriggerUpdateStyle(unit) then
-      StyleModule:Update(tp_frame)
+      StyleModule.Update(tp_frame)
     end
   end
 
@@ -1394,11 +1398,21 @@ function Addon.SetNamePlateClickThrough()
   end
 end
 
+-- Plates are reused for other units, so only remove the entry if it still belongs to this plate.
+local function RemovePlateByGUID(plate, guid)
+  if guid and not IsSecretValueTP(guid) and PlatesByGUID[guid] == plate then
+    PlatesByGUID[guid] = nil
+  end
+end
+
 -- Re-reads unit data from WoW APIs: name/class/level/reaction/GUID/cast-state, plate bookkeeping,
 -- threat. Skippable by callers that only need to re-derive presentation from data that hasn't
 -- actually changed (local settings/profile changes, not server-side unit events).
 local function RefreshUnitData(tp_frame, plate, unitid)
   local unit = tp_frame.unit
+
+  -- The unit can change without NAME_PLATE_UNIT_REMOVED being fired before (see ScheduleNameplateRevalidation)
+  RemovePlateByGUID(plate, unit.guid)
 
   -- Initialize unit data for which there are no events when players enters world or that
   -- do not change over the nameplate lifetime
@@ -1748,12 +1762,81 @@ local function RestoreFriendlyNameplatesShown()
   CVars:RestoreFromProfile("nameplateShowFriendlyNpcs")
 end
 
+-- Unit types whose CVars are changed by the automation for friendly nameplates (in combat, in instances)
+local FRIENDLY_AUTOMATION_UNIT_TYPES = { FriendlyPlayer = true, FriendlyNPC = true }
+
+local function CombatAutomationForFriendlyUnitsIsEnabled()
+  local db = Addon.db.profile.Automation
+  -- Dont't use automation for friendly nameplates if in an instance and Hide Friendly Nameplates is enabled
+  return db.FriendlyUnits ~= "NONE" and not (Addon.IsInInstance and db.HideFriendlyUnitsInInstances)
+end
+
+-- Returns true if the combat automation currently hides friendly nameplates
+local function FriendlyNameplatesAreHiddenByCombatAutomation()
+  if not CombatAutomationForFriendlyUnitsIsEnabled() then return false end
+
+  local friendly_units = Addon.db.profile.Automation.FriendlyUnits
+  -- Addon.PlayerIsInCombat is already updated when PLAYER_REGEN_ENABLED/DISABLED change the CVars (and with that
+  -- fire CVAR_UPDATE), InCombatLockdown() is still false in PLAYER_REGEN_DISABLED. InCombatLockdown() covers logging
+  -- in or reloading the UI in combat.
+  local in_combat = Addon.PlayerIsInCombat or InCombatLockdown()
+  return (friendly_units == "SHOW_COMBAT" and not in_combat) or (friendly_units == "HIDE_COMBAT" and in_combat)
+end
+
+-- Returns true if the CVar of the unit type is currently set by the combat automation, i.e., if it may differ from
+-- the player's setting. Changes of this setting are applied when the automation shows the nameplates again.
+function Addon.UnitVisibilityIsControlledByCombatAutomation(unit_type)
+  return FRIENDLY_AUTOMATION_UNIT_TYPES[unit_type] and FriendlyNameplatesAreHiddenByCombatAutomation()
+end
+
 -- Same as SetFriendlyNameplatesShown, but sets the CVar(s) directly, bypassing the combat-protection queue in
 -- CVars:Set. Used exactly at the PLAYER_REGEN_ENABLED/DISABLED combat boundary, where the change is safe to
 -- apply immediately.
-local function RawSetFriendlyNameplatesShown(value)
-  _G.SetCVar("nameplateShowFriendlyPlayers", value)
-  _G.SetCVar("nameplateShowFriendlyNpcs", value)
+-- When showing friendly nameplates, only those enabled in the visibility settings are shown (e.g., no friendly NPCs
+-- if the player disabled them), unless friendly nameplates should always be shown in instances.
+local function RawSetFriendlyNameplatesShown(show)
+  local visibility = Addon.db.profile.Visibility
+  local show_all = Addon.IsInPvEInstance and Addon.db.profile.Automation.ShowFriendlyUnitsInInstances
+
+  for unit_type in pairs(FRIENDLY_AUTOMATION_UNIT_TYPES) do
+    local unit_visibility = visibility[unit_type]
+    local value = show and (show_all or unit_visibility.Show)
+    _G.SetCVar(unit_visibility.CVar, (value and 1) or 0)
+  end
+end
+
+-- Takes over the visibility CVars (all or only cvar_name) into the visibility settings, as they can be changed without
+-- Threat Plates (e.g., with Blizzard's settings, key bindings or other addons). CVars set by an automation are skipped
+-- as they do not reflect the player's setting then.
+function Addon.SyncUnitVisibilityWithCVars(cvar_name)
+  local db = Addon.db.profile
+  local _, instance_type = IsInInstance()
+  local controlled_by_instance_automation = PVE_INSTANCE_TYPES[instance_type] and
+    (db.Automation.ShowFriendlyUnitsInInstances or db.Automation.HideFriendlyUnitsInInstances)
+
+  for unit_type in pairs(Addon.DEFAULT_SETTINGS.profile.Visibility) do
+    local unit_visibility = db.Visibility[unit_type]
+    if type(unit_visibility) == "table" and unit_visibility.CVar and (cvar_name == nil or unit_visibility.CVar == cvar_name) and
+       CVars:IsAvailable(unit_visibility.CVar) and
+       not (FRIENDLY_AUTOMATION_UNIT_TYPES[unit_type] and controlled_by_instance_automation) and
+       not Addon.UnitVisibilityIsControlledByCombatAutomation(unit_type) then
+      unit_visibility.Show = CVars:GetAsBool(unit_visibility.CVar)
+    end
+  end
+end
+
+do
+  local visibility_cvars = {}
+  for _, unit_visibility in pairs(Addon.DEFAULT_SETTINGS.profile.Visibility) do
+    if type(unit_visibility) == "table" and unit_visibility.CVar then
+      visibility_cvars[#visibility_cvars + 1] = unit_visibility.CVar
+    end
+  end
+
+  -- Once WoW has loaded the saved CVar values (called without arguments) and after every change of one of these CVars
+  CVars:RegisterCVarChangedHandler(visibility_cvars, function(cvar_name)
+    Addon.SyncUnitVisibilityWithCVars(cvar_name)
+  end)
 end
 
 -- Fired when the player enters the world, reloads the UI, enters/leaves an instance or battleground, or respawns at a graveyard.
@@ -1885,9 +1968,8 @@ function Addon:PLAYER_REGEN_ENABLED()
 
   local db = Addon.db.profile.Automation
 
-  -- Dont't use automation for friendly nameplates if in an instance and Hide Friendly Nameplates is enabled
-  if db.FriendlyUnits ~= "NONE" and not (Addon.IsInInstance and db.HideFriendlyUnitsInInstances) then
-    RawSetFriendlyNameplatesShown((db.FriendlyUnits == "SHOW_COMBAT" and 0) or 1)
+  if CombatAutomationForFriendlyUnitsIsEnabled() then
+    RawSetFriendlyNameplatesShown(db.FriendlyUnits ~= "SHOW_COMBAT")
   end
   if db.EnemyUnits ~= "NONE" then
     _G.SetCVar("nameplateShowEnemies", (db.EnemyUnits == "SHOW_COMBAT" and 0) or 1)
@@ -1903,11 +1985,9 @@ function Addon:PLAYER_REGEN_DISABLED()
 
   local db = Addon.db.profile.Automation
 
-  -- Dont't use automation for friendly nameplates if in an instance and Hide Friendly Nameplates is enabled
-  if db.FriendlyUnits ~= "NONE" and not (Addon.IsInInstance and db.HideFriendlyUnitsInInstances) then
-    RawSetFriendlyNameplatesShown((db.FriendlyUnits == "SHOW_COMBAT" and 1) or 0)
+  if CombatAutomationForFriendlyUnitsIsEnabled() then
+    RawSetFriendlyNameplatesShown(db.FriendlyUnits == "SHOW_COMBAT")
   end
-
   if db.EnemyUnits ~= "NONE" then
     _G.SetCVar("nameplateShowEnemies", (db.EnemyUnits == "SHOW_COMBAT" and 1) or 0)
   end
@@ -1954,11 +2034,10 @@ function Addon:NAME_PLATE_UNIT_ADDED(unitid)
     if was_already_added or Addon.IsInPvPInstance then
       -- Unlike was_already_added, this also covers the very first ADDED for a unit - needed in
       -- arenas/battlegrounds because Addon:UNIT_FLAGS only revalidates on a detected change
-      -- (reaction_changed/attackable_changed), and neither can be true on a freshly-added hostile
-      -- enemy player's first UNIT_FLAGS firing (unit.reaction is already "HOSTILE" from
-      -- SetUnitAttributeReaction moments earlier, and unit.CanAttack starts nil, not a prior
-      -- value to differ from) - so that path can't catch this unit's client/server data lag on
-      -- its own. The lag itself is the same one Plater's Plater.ScheduleUpdateForNameplate
+      -- (reaction_changed/attackable_changed), and neither is true on a freshly-added hostile
+      -- enemy player's first UNIT_FLAGS firing if the client still has the stale data (unit.reaction
+      -- and unit.CanAttack were read from that same data by SetUnitAttributeReaction moments
+      -- earlier) - so that path can't catch this unit's client/server data lag on its own. The lag itself is the same one Plater's Plater.ScheduleUpdateForNameplate
       -- documents for faction/flag changes generally (client received the server update but
       -- hasn't applied it to this token yet) - see the guard-pattern catalogue.
       ScheduleNameplateRevalidation(plate, unitid, 0.5)
@@ -2015,11 +2094,8 @@ function Addon:NAME_PLATE_UNIT_REMOVED(unitid)
 
   if was_added then
     PlatesByUnit[unitid] = nil
-    if not Addon.HAS_MIDNIGHT_API then
-      if tp_frame.unit.guid then -- maybe hide directly after create with unit added?
-        PlatesByGUID[tp_frame.unit.guid] = nil
-      end
-    end
+    -- plate can be nil here (see above), but tp_frame.Parent is always its plate
+    RemovePlateByGUID(tp_frame.Parent, tp_frame.unit.guid)
 
     --ElementsPlateUnitRemoved(tp_frame)
     Widgets:OnUnitRemoved(tp_frame, tp_frame.unit)
@@ -2679,7 +2755,7 @@ else
     end,
     -- Tanks in WoW Classic Season of Discovery:
     SHAMAN = function()
-      return Addon.PlayerIsTank
+      return Addon.PlayerIsTank -- Set in UNIT_AURA (Season of Discovery) or WEAPON_ENCHANT_CHANGED (WoW Forever)
     end,
     WARLOCK = function()
       return Addon.PlayerIsTank
@@ -2694,7 +2770,7 @@ else
 
   local PlayerIsTankByClassFunction = PLAYER_IS_TANK_BY_CLASS[Addon.PlayerClass] or PLAYER_IS_TANK_BY_CLASS["DEFAULT"]
 
-  -- UnitHasEffectivelyTankAura (WoW Forever 1.60.1+) is what Blizzard's PlayerUtil.IsPlayerEffectivelyTank uses.
+  -- UnitHasEffectivelyTankAura (WoW Forever 1.60.1+, Retail 12.1.7+, but only used here before Mists) is what Blizzard's PlayerUtil.IsPlayerEffectivelyTank uses.
   -- It also works in combat, where GetPlayerAuraBySpellID (see UNIT_AURA below) returns nil for secret auras.
   -- As it is not documented which auras count, it only adds to the class-based detection instead of replacing it.
   -- The result can be secret (SecretWhenUnitIdentityRestricted), then fall back to the class-based detection.
@@ -2704,12 +2780,54 @@ else
     return not IsSecretValueTP(has_tank_aura) and has_tank_aura == true
   end or PLAYER_IS_TANK_BY_CLASS["DEFAULT"]
 
+  -- The player's assigned group role TANK or main tank in a raid comes first, as players can tank without a tank
+  -- stance, form or aura in these versions (e.g., warriors in Battle Stance). With any other role (DAMAGER, HEALER,
+  -- NONE), stance, form and auras are checked. The role is cached and only updated after group or role changes;
+  -- plates are only updated if the player's own tank role changed. If the role should ever be secret, the player has
+  -- no tank role.
+  local UnitGroupRolesAssigned, GetPartyAssignment = UnitGroupRolesAssigned, GetPartyAssignment
+  local PlayerHasTankRole = false
+  local PlayerTankRoleUpdateScheduled = false
+  local PlayerTankRoleTracker = {} -- Separate subscriber for EventService (one handler per subscriber and event)
+
+  local function UpdatePlayerTankRole()
+    PlayerTankRoleUpdateScheduled = false
+
+    local has_tank_role = GetPartyAssignment("MAINTANK", "player") and true or false
+    if not has_tank_role then
+      local role = UnitGroupRolesAssigned("player")
+      has_tank_role = not IsSecretValueTP(role) and role == "TANK"
+    end
+
+    if has_tank_role ~= PlayerHasTankRole then
+      PlayerHasTankRole = has_tank_role
+
+      if Addon.db.profile.optionRoleDetectionAutomatic then
+        for _, tp_frame in Addon:GetActiveThreatPlates() do
+          StyleModule.Update(tp_frame)
+        end
+      end
+    end
+  end
+
+  -- Bursts of these events (e.g., when joining a group) cause only one update in the next frame
+  local function SchedulePlayerTankRoleUpdate()
+    if not PlayerTankRoleUpdateScheduled then
+      PlayerTankRoleUpdateScheduled = true
+      C_Timer.After(0, UpdatePlayerTankRole)
+    end
+  end
+
+  Addon.EventService.Subscribe(PlayerTankRoleTracker, "GROUP_ROSTER_UPDATE", SchedulePlayerTankRoleUpdate)
+  Addon.EventService.Subscribe(PlayerTankRoleTracker, "PLAYER_ROLES_ASSIGNED", SchedulePlayerTankRoleUpdate)
+  Addon.EventService.Subscribe(PlayerTankRoleTracker, "PLAYER_ENTERING_WORLD", SchedulePlayerTankRoleUpdate)
+
   function Addon.GetPlayerRole()
     local db = Addon.db
 
     local role
     if db.profile.optionRoleDetectionAutomatic then
-      role = PlayerHasTankAura() or PlayerIsTankByClassFunction()
+      role = PlayerHasTankRole or PlayerHasTankAura() or PlayerIsTankByClassFunction()
     else
       role = db.char.spec[1]
     end
@@ -2755,7 +2873,52 @@ else
     RegisterEvent("PLAYER_EQUIPMENT_CHANGED")
     -- As these events don't fire after login, call them directly to initialize Addon.PlayerIsTank
     Addon:RUNE_UPDATED()
-  end  
+  end
+
+  -- "WoW Forever": Shamans tank with Rockbiter Weapon, which is a temporary weapon enchant, not an aura. Its
+  -- tooltip says that it causes additional threat on its own (from level 1); the talent Spirit Weapons only adds
+  -- to it (+30% threat with Rockbiter Weapon, -30% without it), so it is not required. Enchant IDs of all Rockbiter
+  -- Weapon ranks (spells 8017, 8018, 8019, 10399, 16314, 16315, 16316) according to Wowhead's Forever database
+  -- (2026-11). Forever has no dual wield, so only the main hand is checked.
+  if Addon.IS_FOREVER and Addon.PlayerClass == "SHAMAN" then
+    local GetTemporaryEnchantmentInfo = C_PaperDollInfo.GetTemporaryEnchantmentInfo
+    local INVSLOT_MAINHAND = INVSLOT_MAINHAND or 16
+    local ROCKBITER_WEAPON_ENCHANT_IDS = {
+      [29] = true, [6] = true, [1] = true, [503] = true, [1663] = true, [683] = true, [1664] = true,
+    }
+
+    local function UpdateRockbiterWeaponTank()
+      local enchant_info = GetTemporaryEnchantmentInfo(INVSLOT_MAINHAND)
+      local enchant_id = enchant_info and enchant_info.enchantID
+      -- Not documented as secret and not secret in combat (verified in-game 2026-11), but if it ever is, keep the
+      -- previous value. Note: C_Item.GetWeaponEnchantInfo returned no enchant for Rockbiter Weapon (hasEnchant = false).
+      if IsSecretValueTP(enchant_id) then return false end
+
+      local is_tank = ROCKBITER_WEAPON_ENCHANT_IDS[enchant_id] == true
+      local changed = is_tank ~= Addon.PlayerIsTank
+      Addon.PlayerIsTank = is_tank
+      return changed
+    end
+
+    -- Unlike stances or forms, applying or removing Rockbiter Weapon causes no other update of the nameplates, so
+    -- visible nameplates are restyled here if the role changed
+    function Addon:WEAPON_ENCHANT_CHANGED()
+      if UpdateRockbiterWeaponTank() and Addon.db.profile.optionRoleDetectionAutomatic then
+        for _, tp_frame in Addon:GetActiveThreatPlates() do
+          StyleModule.Update(tp_frame)
+        end
+      end
+    end
+
+    -- SPELLS_CHANGED fires after login/reload. It also covers unequipping and re-equipping the enchanted weapon, as
+    -- WEAPON_ENCHANT_CHANGED does not fire then (verified in-game 2026-11)
+    Addon.SPELLS_CHANGED = Addon.WEAPON_ENCHANT_CHANGED
+
+    RegisterEvent("WEAPON_ENCHANT_CHANGED")
+    RegisterEvent("SPELLS_CHANGED")
+    -- Addon.db does not exist yet at file load, and there are no nameplates to restyle
+    UpdateRockbiterWeaponTank()
+  end
 
   -- No need to check here for (Addon.IS_WRATH_CLASSIC and Addon.PlayerClass == "DEATHKNIGHT") as deathknights
   -- are only available in Wrath Classic

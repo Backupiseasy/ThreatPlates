@@ -46,6 +46,7 @@ local WOW_EVENTS = {
   PLAYER_MAP_CHANGED = Addon.ExpansionIsAtLeastTWW, -- Added in 11.0.0 (TWW)
   PLAYER_REGEN_DISABLED = true,
   PLAYER_REGEN_ENABLED = true,
+  PLAYER_ROLES_ASSIGNED = true,
   PLAYER_SOFT_ENEMY_CHANGED = true,
   PLAYER_SOFT_FRIEND_CHANGED = true,
   PLAYER_SOFT_INTERACT_CHANGED = true,
@@ -60,6 +61,7 @@ local WOW_EVENTS = {
   RUNE_POWER_UPDATE = Addon.ExpansionIsAtLeastWrath,
   RUNE_TYPE_UPDATE = Addon.ExpansionIsBetween(LE_EXPANSION_WRATH_OF_THE_LICH_KING, LE_EXPANSION_LEGION),
   RUNE_UPDATED = Addon.IS_CLASSIC_SOD, -- Only needed for Rogue rune detection in SoD Classic
+  SPELLS_CHANGED = Addon.IS_FOREVER, -- Only needed for Shaman tank detection (Rockbiter Weapon, re-equipped weapon) on "WoW Forever"
   TRAIT_CONFIG_UPDATED = Addon.ExpansionIsAtLeastCata, 
   UI_SCALE_CHANGED = true,
   UNIT_ABSORB_AMOUNT_CHANGED = Addon.WOW_FEATURE_ABSORBS, -- Absorbs (or at least absorbs functions) were added in Mists
@@ -78,6 +80,7 @@ local WOW_EVENTS = {
   UNIT_MAXHEALTH = true,
   UNIT_MAXPOWER = true,
   UNIT_NAME_UPDATE = true,
+  UNIT_PET = true,
   UNIT_PORTRAIT_UPDATE = true,
   UNIT_POWER_FREQUENT = true, -- Added in 4.3.0 / 1.13.2
   UNIT_POWER_POINT_CHARGE = Addon.IS_MAINLINE, -- Shadowlands Patch 9.0.1 (2020-10-13): Added.
@@ -106,6 +109,7 @@ local WOW_EVENTS = {
   UPDATE_SHAPESHIFT_FORM = true,  
   UPDATE_UI_WIDGET = true, -- Added in 8.0.1 / 1.13.2
   VARIABLES_LOADED = true,
+  WEAPON_ENCHANT_CHANGED = Addon.IS_FOREVER, -- Only needed for Shaman tank detection (Rockbiter Weapon) on "WoW Forever"
 }
 
 function Addon:ExpansionSupportsEvent(event, register_for_current_expansion)

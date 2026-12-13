@@ -12,10 +12,47 @@
 * Fixed a Lua error for custom styles with a glow effect on the castbar.
 
 ------------------------------------------------------
-13.3.9 (2026-11-10)
+13.3.13 (2026-12-01)
+------------------------------------------------------
+* Fixed a bug on Retail and WoW Forever where scripts of custom nameplates could get the nameplate of another unit when looking up a nameplate by GUID.
+
+------------------------------------------------------
+13.3.12 (2026-12-01)
+------------------------------------------------------
+* Fixed a bug where changes to the size, textures and font of the resource bar were only applied after reloading the UI [PR GH-792 by kirkwor].
+* Fixed a bug where class icons and icons of custom nameplates were shown too large with Masque after reloading the UI until the options were opened [PR GH-792 by kirkwor].
+* Fixed a bug where released versions printed debug messages to the chat and enabled debug commands [PR GH-792 by kirkwor].
+* Fixed a bug where custom nameplates showed a question mark icon instead of the entered icon after enabling and disabling "Automatic Icon".
+* Changed the automatic role detection on WoW Forever to detect Shamans with Rockbiter Weapon as tanks [Comment #100002517].
+* Updated TOC version for Patch 12.1.7 for WoW Mainline.
+
+------------------------------------------------------
+13.3.11 (2026-11-28)
+------------------------------------------------------
+* Fixed a Lua error when opening Blizzard's settings from Threat Plates' options, caused by a change of Blizzard's settings API. The button now opens Blizzard's nameplate settings directly.
+* Fixed a bug on Retail and WoW Forever where debuffs overlapped the name and buffs overlapped debuffs, as aura areas were positioned closer to the healthbar and to each other than in WoW Classic with the same settings. Aura areas with custom positions are now shown about 10 pixels further out and may need to be adjusted.
+
+------------------------------------------------------
+13.3.10 (2026-11-27)
+------------------------------------------------------
+* Changed shortened numbers in texts (e.g., health, absorbs, threat value) to be shortened from 1k on instead of from 10k on, e.g., 5400 is now shown as 5.4k [GH-367, Comment #8755251].
+* Fixed a bug where the automation for friendly nameplates in combat showed nameplates for friendly NPCs after combat (or in combat) although they were disabled [Comment #100005983].
+* Added the highlighting of mobs tanked by another tank (off-tank) on Retail and WoW Forever again and changed how off-tanks are detected in all WoW versions: other players count as off-tanks if they have the tank role or are main tank in a raid, and pets of all group members count as well.
+* Changed the role options in WoW Classic and WoW Forever so that the tank/DPS selection is disabled while automatic role detection is enabled, as in Retail.
+* Changed the automatic role detection in WoW Classic and WoW Forever so that players with the tank role in their group or main tank in a raid are always detected as tank, also without a tank stance, form or aura.
+* Added the option "Pets as Off-Tanks" to disable highlighting mobs tanked by pets or guardians of the group as off-tanked.
+
+------------------------------------------------------
+13.3.9 (2026-11-22)
 ------------------------------------------------------
 * Removed the chat message that auras can only be shown after combat has ended, as it was shown too often.
 * Removed the options for coloring healthbars and names by target markers on Retail and WoW Forever, as WoW keeps target markers secret from addons there [Comment #8679137].
+* Fixed Lua errors when logging out or reloading the UI while another addon changes WoW settings (CVars) during logout.
+* Fixed a bug where the quest widget showed quest objectives of group members as the player's own, e.g., still showing the quest indicator after completing the quest.
+* Fixed a bug where the quest widget did not show quest indicators in instances on WoW Forever (now without the quest progress there).
+* Fixed a bug where an aura area anchored to another aura area was not positioned at its edge on Retail and WoW Forever, e.g., buffs overlapping debuffs.
+* Fixed Lua errors after anchoring buffs, debuffs and crowd control to each other in a circle, as the options did not prevent this.
+* Fixed a bug where combo points were not shown on a target that only became attackable after its nameplate appeared, e.g., an enemy leaving stealth to attack.
 
 ------------------------------------------------------
 13.3.8 (2026-11-09)

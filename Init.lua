@@ -110,9 +110,11 @@ Addon.WOW_FEATURE_FOCUS = Addon.ExpansionIsAtLeastTBC or Addon.IS_FOREVER
 
 -- "WoW Forever" (see Addon.IS_FOREVER above) has a native surname/last-name system: when active,
 -- UnitName's 2nd return is a surname, not a realm name. RegionalUniqueNamesEnabled only exists on
--- clients with that system, hence the existence check.
+-- clients with that system, hence the existence check. Since patch 12.1.7, it also exists on Retail (shared code),
+-- where UnitName's 2nd return is still the realm name, hence the check for WoW Forever.
 Addon.WOW_FEATURE_REGIONAL_SURNAMES = Addon.IS_FOREVER and _G.RegionalUniqueNamesEnabled and RegionalUniqueNamesEnabled() or false
--- Only exists on WoW Forever - fall back to the literal every other client hardcodes.
+-- Exists on WoW Forever and on Retail from patch 12.1.7 on - fall back to the literal Classic hardcodes. Only used
+-- with Addon.WOW_FEATURE_REGIONAL_SURNAMES, i.e., on WoW Forever.
 local NAME_SURNAME_SEPARATOR = Constants.CharacterNameSeparatorConsts and Constants.CharacterNameSeparatorConsts.CHARACTERNAME_SURNAME_SEPARATOR or " "
 
 -- Calls UnitName(unitid) and appends the surname (UnitName's 2nd return on WoW Forever) if show_surname

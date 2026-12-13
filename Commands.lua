@@ -6,7 +6,9 @@
 local L = Addon.L
 local GetSpecialization = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization or _G.GetSpecialization
 
-Addon.DEBUG = Addon.Meta("version") == "@project-version@"
+-- The packager replaces the keyword in all files, including this one, so the comparison value is assembled at runtime.
+-- Otherwise both sides would be replaced with the same version and debug mode would be enabled in all releases.
+Addon.DEBUG = Addon.Meta("version") == "@" .. "project-version" .. "@"
 
 local function toggleDPS()
   if Addon.db.profile.optionRoleDetectionAutomatic then
