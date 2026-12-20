@@ -39,10 +39,41 @@ PLATE_STATE_CODES = {
     "I": "Blizzard expected, but TP active",
     "B": "Blizzard visible",
     "N": "Blizzard not visible",
+    "X": "secret TP unit data",
+    "D": "TP GUID differs",
+    "V": "TP health differs",
+    "M": "TP target/focus/mouseover flag differs",
+    "C": "TP castbar for an ended cast",
+    "S": "cast without TP castbar",
+    "W": "widget of a disabled widget or another unit",
     "P": "TP active without position",
     "T": "TP active with alpha 0",
     "H": "Blizzard's unit frame without TP hook",
     "G": "ignored by TP",
+}
+LUA_ERROR_CLASSES = {
+    "S": "secret value",
+    "T": "taint or blocked action",
+    "R": "restricted region",
+    "C": "call of a missing function",
+    "I": "index of a missing table",
+    "N": "operation on nil",
+    "A": "bad argument",
+    "P": "object pool",
+    "L": "script ran too long",
+    "O": "stack overflow",
+    "Z": "other",
+}
+CHECKS = {
+    "E": "Lua errors (errors)",
+    "V": "Client and installation (env)",
+    "P": "Nameplate state (plates)",
+    "W": "Widgets and events (widgets)",
+    "K": "CVars (cvars)",
+    "Y": "Threat and roles (threat)",
+    "R": "Profiles (profile)",
+    "F": "Font settings (settings)",
+    "C": "Performance (perf)",
 }
 
 
@@ -133,6 +164,27 @@ def describe(text: str) -> list[str]:
         else:
             description = "not shown"
         lines.append(f"Lua errors: {description}")
+
+    if "ec" in parts:
+        if parts["ec"] == "?":
+            lines.append("Lua error classes: cannot be classified (no !BugGrabber)")
+        else:
+            classes = []
+            for entry in parts["ec"].split(","):
+                if entry == "-":
+                    continue
+                count, _, occurrences = entry[1:].partition("x")
+                classes.append(f"{LUA_ERROR_CLASSES.get(entry[:1], entry[:1])}: {count} error(s), {occurrences} time(s)")
+            lines.append("Lua error classes: " + (", ".join(classes) or "none"))
+
+    if "c" in parts:
+        checks = []
+        for entry in parts["c"].split(","):
+            if entry == "-":
+                continue
+            name = CHECKS.get(entry[:1], entry[:1])
+            checks.append(f"{name}: check failed" if entry[1:] == "!" else f"{name}: {entry[1:]} problem(s)")
+        lines.append("Checks with problems (details in-game: /tptp diagnose <check>): " + (", ".join(checks) or "none"))
 
     return lines
 

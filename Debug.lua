@@ -5,6 +5,8 @@ local ADDON_NAME, Addon = ...
 -- WoW APIs
 local LoadAddOn = C_AddOns and C_AddOns.LoadAddOn or _G.LoadAddOn
 local IsAddOnLoaded = C_AddOns.IsAddOnLoaded
+local GetSpecialization = C_SpecializationInfo and C_SpecializationInfo.GetSpecialization or _G.GetSpecialization
+local GetSpecializationInfo = C_SpecializationInfo and C_SpecializationInfo.GetSpecializationInfo or _G.GetSpecializationInfo
 
 -- ThreatPlates APIs
 local Debug = Addon.Debug
@@ -79,75 +81,6 @@ function Debug:PrintTable(data)
     Addon.Logging.Debug("}")
   else
     sub_print_r(data,"  ")
-  end
-end
-
-Addon.Debug.PrintUnit = function(unitid)
-	local plate = C_NamePlate.GetNamePlateForUnit(unitid)
-	if not plate then return end
-
-	local tp_frame = plate.TPFrame
-	local unit = tp_frame.unit
-	Addon.Logging.Debug("Unit:", UnitName(unitid), "=>", unitid)
-	Addon.Logging.Debug("--- IDs -------------------------------------------------------")
-	Addon.Logging.Debug("      ID: =", unit.unitid)
-	Addon.Logging.Debug("      NPC ID: =", unit.NPCID)
-	Addon.Logging.Debug("--- Visibility-------------------------------------------------")
-	Addon.Logging.Debug("     Show UnitFrame =", plate.UnitFrame:IsShown())
-	Addon.Logging.Debug("     Show TPFrame =", plate.TPFrame:IsShown())
-	Addon.Logging.Debug("     Active =", plate.TPFrame.Active)
-	Addon.Logging.Debug("-------------------------------------------------------------")
-
-  if unitid then
-		local tp_frame = plate.TPFrame
-		local unit = tp_frame and tp_frame.unit
-
-		if Addon.IS_MAINLINE then
-			Addon.Logging.Debug("  UnitNameplateShowsWidgetsOnly = ", UnitNameplateShowsWidgetsOnly(unitid))
-		end
-    Addon.Logging.Debug("  Reaction = ", Addon.GetUnitReactionToPlayer(unitid))
-    local r, g, b, a = UnitSelectionColor(unitid, true)
-    Addon.Logging.Debug("  SelectionColor: r =", ceil(r * 255), ", g =", ceil(g * 255), ", b =", ceil(b * 255), ", a =", ceil(a * 255))
-		Addon.Logging.Debug("  -- Threat ---------------------------------")
-		Addon.Logging.Debug("    UnitAffectingCombat = ", UnitAffectingCombat(unitid))
-		Addon.Logging.Debug("    UnitThreatSituation = ", UnitThreatSituation("player", unitid))
-		Addon.Logging.Debug("    Target Unit = ", UnitExists(unitid .. "target"))
-		if unit then
-      Addon.Logging.Debug("    GetThreatSituation(Unique) = ", unit.ThreatLevel)
-		end
-		Addon.Logging.Debug("  -- Player Control ---------------------------------")
-		Addon.Logging.Debug("    UnitPlayerControlled =", UnitPlayerControlled(unitid))
-		Addon.Logging.Debug("    Player is UnitIsOwnerOrControllerOfUnit =", UnitIsOwnerOrControllerOfUnit("player", unitid))
-		Addon.Logging.Debug("    Player Pet =", UnitIsUnit(unitid, "pet"))
-    Addon.Logging.Debug("    IsOtherPlayersPet =", UnitIsOtherPlayersPet(unitid))
-		if Addon.IS_MAINLINE then
-			Addon.Logging.Debug("    IsBattlePet =", UnitIsBattlePet(unitid))
-		end
-		Addon.Logging.Debug("  -- PvP ---------------------------------")
-		Addon.Logging.Debug("    PvP On =", UnitIsPVP(unitid))
-		Addon.Logging.Debug("    PvP Sanctuary =", UnitIsPVPSanctuary(unitid))
-
-    --		Addon.Logging.Debug("  isFriend = ", TidyPlatesUtilityInternal.IsFriend(unit.name))
-    --		Addon.Logging.Debug("  isGuildmate = ", TidyPlatesUtilityInternal.IsGuildmate(unit.name))
-
-		if unit then
-			for key, val in pairs(unit) do
-				Addon.Logging.Debug(key .. ":", val)
-			end	
-		else
-			Addon.Logging.Debug("  <No TPFrame>")
-		end
-  end
-
-  Addon.Logging.Debug("--------------------------------------------------------------")
-end
-
-
-function Debug:PrintTarget(unit)
-  if Addon.DEBUG then 
-    if unit.isTarget then
-      self:PrintUnit(unit)
-    end
   end
 end
 
@@ -289,6 +222,99 @@ local function AddDeviation(deviations, code, text)
 	deviations.codes[#deviations.codes + 1] = code
 end
 
+-- Returns whether both values can be compared (neither is secret) and differ
+local function DiffersAndComparable(value, other_value)
+	return not IsSecretValueTP(value) and not IsSecretValueTP(other_value) and value ~= other_value
+end
+
+-- Fields of Threat Plates' unit data that are used in Lua logic (comparisons, boolean tests, table keys). They must
+-- never be secret, otherwise Lua errors like "attempt to perform boolean test on a secret boolean value" or "table
+-- index is secret" occur [GH-641, GH-644, GH-664, GH-677, GH-724, GH-744]. Fields that are secret by design on clients
+-- with Midnight's API (name, health, guid, CastIsNotInterruptible, TargetMarkerIcon, ...) are not listed.
+local UNIT_FIELDS_NEVER_SECRET = {
+	"unitid", "reaction", "type", "class", "classification", "isBoss", "isElite", "isRare", "IsBossOrRare", "style",
+	"ThreatLevel", "isTarget", "IsFocus", "isMouseover", "IsSoftTarget", "isCasting", "IsInterrupted", "IsTapDenied", "CanAttack",
+}
+
+-- Flags of Threat Plates' unit data that must match the meta unit the unit currently is
+local UNIT_META_FLAGS = {
+	{ "isTarget", "target" }, { "IsFocus", "focus" }, { "isMouseover", "mouseover" },
+	{ "IsSoftEnemyTarget", "softenemy" }, { "IsSoftFriendTarget", "softfriend" }, { "IsSoftInteractTarget", "softinteract" },
+}
+
+-- Returns whether the unit is currently casting or channeling a spell that Threat Plates shows a castbar for
+-- (no trade skill). Returns nil if that cannot be determined (secret trade skill flag).
+local function UnitIsCasting(unitid)
+	local name, _, _, _, _, is_trade_skill = UnitCastingInfo(unitid)
+	if name then
+		if IsSecretValueTP(is_trade_skill) then return nil end
+		return not is_trade_skill
+	end
+	return (UnitChannelInfo(unitid) and true) or false
+end
+
+-- Compares Threat Plates' data of an active nameplate with the unit's current data. Deviations mean that an update
+-- was missed, e.g., because WoW reassigned the nameplate to another unit without NAME_PLATE_UNIT_REMOVED [GH-731],
+-- or a highlight or castbar was not removed [GH-421, GH-554, GH-599, GH-603].
+local function AddUnitDataDeviations(deviations, tp_frame, unitid)
+	local unit = tp_frame.unit
+
+	local secret_fields = {}
+	for _, field in ipairs(UNIT_FIELDS_NEVER_SECRET) do
+		if IsSecretValueTP(unit[field]) then
+			secret_fields[#secret_fields + 1] = field
+		end
+	end
+	if #secret_fields > 0 then
+		AddDeviation(deviations, "X", "secret unit data: " .. table.concat(secret_fields, ", "))
+	end
+
+	if unit.guid and DiffersAndComparable(unit.guid, UnitGUID(unitid)) then
+		AddDeviation(deviations, "D", "TP GUID belongs to another unit")
+	end
+
+	local health = UnitHealth(unitid)
+	if unit.health and DiffersAndComparable(unit.health, health) then
+		AddDeviation(deviations, "V", "TP health is " .. DiagnoseValue(unit.health) .. " instead of " .. DiagnoseValue(health))
+	end
+
+	local wrong_flags = {}
+	for _, meta_flag in ipairs(UNIT_META_FLAGS) do
+		local value = unit[meta_flag[1]]
+		if not IsSecretValueTP(value) and value ~= nil and (value == true) ~= Addon.UnitIsUnit(meta_flag[2], unitid) then
+			wrong_flags[#wrong_flags + 1] = meta_flag[1] .. "=" .. tostring(value)
+		end
+	end
+	if #wrong_flags > 0 then
+		AddDeviation(deviations, "M", "TP " .. table.concat(wrong_flags, ", "))
+	end
+
+	-- Castbars are only updated while the nameplate is shown, see OnStartCasting
+	local db = Addon.db and Addon.db.profile
+	local castbar = tp_frame.visual and tp_frame.visual.Castbar
+	if castbar and db and (db.settings.castbar.show or db.settings.castbar.ShowInHeadlineView) and tp_frame:IsShown() and
+		not IsSecretValueTP(unit.isCasting) then
+		local is_casting = UnitIsCasting(unitid)
+		if is_casting == false and unit.isCasting then
+			AddDeviation(deviations, "C", "TP castbar for a cast that has ended")
+		elseif is_casting and not unit.isCasting then
+			AddDeviation(deviations, "S", "cast without TP castbar")
+		end
+	end
+
+	local inconsistent_widgets = {}
+	local enabled_widgets = Addon.Widgets.EnabledWidgets
+	for widget_name, widget_frame in pairs(tp_frame.widgets or {}) do
+		if widget_frame.Active and (not enabled_widgets[widget_name] or widget_frame.unit ~= unit) then
+			inconsistent_widgets[#inconsistent_widgets + 1] = widget_name
+		end
+	end
+	if #inconsistent_widgets > 0 then
+		table.sort(inconsistent_widgets)
+		AddDeviation(deviations, "W", "widgets of a disabled widget or another unit: " .. table.concat(inconsistent_widgets, ", "))
+	end
+end
+
 -- Compares a nameplate with the state expected from the unit and the settings. Returns a list of deviations (empty
 -- if there are none) with the codes for the diagnosis code in field codes, or nil if the nameplate cannot be checked:
 -- no unit, no Threat Plates frame, or a unit that Threat Plates leaves to Blizzard (second return value true then).
@@ -333,6 +359,10 @@ local function GetPlateDeviations(plate)
 		elseif not tp_expected and not blizzard_visible then
 			AddDeviation(deviations, "N", "Blizzard not visible")
 		end
+	end
+
+	if tp_unitid == unitid and tp_frame.Active then
+		AddUnitDataDeviations(deviations, tp_frame, unitid)
 	end
 
 	return deviations
@@ -520,14 +550,24 @@ end
 
 -- Counts the errors caught by !BugGrabber in the current session whose message or stack contains Threat Plates'
 -- folder name. Returns the number of different errors and how often they occurred in total.
-local function CountThreatPlatesErrors(bug_grabber)
+-- Returns the errors caught by !BugGrabber in the current session whose message or stack contains Threat Plates'
+-- folder name
+local function GetThreatPlatesErrors(bug_grabber)
 	local session = bug_grabber:GetSessionId()
-	local errors, occurrences = 0, 0
+	local errors = {}
 	for _, err in ipairs(bug_grabber:GetDB() or {}) do
 		if err.session == session and (IsThreatPlatesError(err.message) or IsThreatPlatesError(err.stack)) then
-			errors = errors + 1
-			occurrences = occurrences + (tonumber(err.counter) or 1)
+			errors[#errors + 1] = err
 		end
+	end
+	return errors
+end
+
+local function CountThreatPlatesErrors(bug_grabber)
+	local errors, occurrences = 0, 0
+	for _, err in ipairs(GetThreatPlatesErrors(bug_grabber)) do
+		errors = errors + 1
+		occurrences = occurrences + (tonumber(err.counter) or 1)
 	end
 	return errors, occurrences
 end
@@ -593,10 +633,855 @@ local function CVarCode(cvar)
 	return GetCVar(cvar) or "-"
 end
 
+---------------------------------------------------------------------------------------------------
+-- Checks of /tptp diagnose: each check looks for a class of errors reported in the past (see the GitHub issues
+-- referenced) that can still occur with the current code. A check adds findings (problems) and information to its
+-- result.
+---------------------------------------------------------------------------------------------------
+
+local function NewCheckResult()
+	local result = { Findings = {}, Lines = {} }
+
+	function result:Finding(text)
+		self.Findings[#self.Findings + 1] = text
+		self.Lines[#self.Lines + 1] = { text, true }
+	end
+
+	function result:Info(text)
+		self.Lines[#self.Lines + 1] = { text, false }
+	end
+
+	return result
+end
+
+local function JoinOrNone(list)
+	return (#list > 0 and table.concat(list, ", ")) or "none"
+end
+
+-- Error messages may contain "|", which WoW would interpret as an escape sequence in the chat frame
+local function EscapeText(text)
+	return (tostring(text):gsub("|", "||"))
+end
+
+local function PackResults(ok, ...)
+	return ok, select("#", ...), { ... }
+end
+
+-- Calls a WoW API or Threat Plates function and returns its results as printable text ("a / b / c"): "n/a" if the
+-- function does not exist on this client, "error" if it fails (e.g., because of secret values). Secret results are
+-- printed as "secret".
+local function GetResultsText(func, ...)
+	if type(func) ~= "function" then return "n/a" end
+
+	local ok, count, results = PackResults(pcall(func, ...))
+	if not ok then return "error" end
+
+	local texts = {}
+	for i = 1, count do
+		texts[i] = DiagnoseValue(results[i])
+	end
+	return (count > 0 and table.concat(texts, " / ")) or "nil"
+end
+
+-- Returns the active Threat Plates frame of the target's nameplate, if any
+local function GetTargetThreatPlate()
+	local plate = C_NamePlate.GetNamePlateForUnit("target")
+	local tp_frame = plate and plate.TPFrame
+	return (tp_frame and tp_frame.Active and tp_frame) or nil
+end
+
+-- Lua errors: classes of error messages of Threat Plates, the first matching class is used. Patterns are matched
+-- against the lower-case message.
+local LUA_ERROR_CLASSES = {
+	-- Midnight/WoW Forever [GH-641, GH-644, GH-664, GH-677, GH-704, GH-723, GH-724, GH-729, GH-744]
+	{ "S", "Secret value", { "secret" } },
+	-- [GH-597]
+	{ "T", "Taint or blocked action", { "addon_action_blocked", "addon_action_forbidden", "protected function", "tainted by" } },
+	-- [GH-275]
+	{ "R", "Restricted region", { "restricted region" } },
+	-- Removed or moved WoW APIs, functions called before they are defined [GH-524, GH-544, GH-638, GH-679, GH-682, GH-753]
+	{ "C", "Call of a missing function", { "attempt to call .-%(a nil value%)", "attempt to call a nil value" } },
+	-- Missing (unit) data or frames [GH-660, GH-663, GH-668, GH-674, GH-703]
+	{ "I", "Index of a missing table", { "attempt to index .-%(a nil value%)", "attempt to index a nil value" } },
+	-- [GH-345, GH-497, GH-536, GH-698, GH-711]
+	{ "N", "Operation on nil", { "attempt to compare .-nil", "attempt to perform arithmetic on .-nil", "attempt to concatenate .-nil", "table index is nil" } },
+	-- Invalid arguments for WoW APIs, e.g., font settings or unit tokens [GH-454, GH-555, GH-654, GH-683, GH-701]
+	{ "A", "Bad argument", { "bad argument", "usage:" } },
+	-- [GH-579, GH-719]
+	{ "P", "Object pool", { "release object", "release inactive object", "this pool" } },
+	-- [GH-490]
+	{ "L", "Script ran too long", { "script ran too long" } },
+	-- [GH-514]
+	{ "O", "Stack overflow", { "stack overflow" } },
+	{ "Z", "Other", {} },
+}
+
+local function ClassifyLuaError(message)
+	local text = (type(message) == "string" and not IsSecretValueTP(message) and message:lower()) or ""
+	for _, error_class in ipairs(LUA_ERROR_CLASSES) do
+		for _, pattern in ipairs(error_class[3]) do
+			if text:find(pattern) then
+				return error_class
+			end
+		end
+	end
+	return LUA_ERROR_CLASSES[#LUA_ERROR_CLASSES]
+end
+
+-- Returns the first location in Threat Plates' code of the error message or stack, e.g. "Nameplate.lua:346"
+local function GetLuaErrorLocation(err)
+	for _, text in ipairs({ err.message or "", err.stack or "" }) do
+		if type(text) == "string" and not IsSecretValueTP(text) then
+			local file, line = text:match(ADDON_NAME .. "[/\\]([^:%]\"]+)%]?:(%d+)")
+			if file then
+				return file .. ":" .. line
+			end
+		end
+	end
+	return "?"
+end
+
+-- Returns the errors of Threat Plates in this session grouped by class (key: class code), or nil if they cannot be
+-- read (no !BugGrabber)
+local function GetLuaErrorClasses()
+	local bug_grabber = _G.BugGrabber
+	if not (bug_grabber and bug_grabber.GetDB and bug_grabber.GetSessionId) then return end
+
+	local ok, errors = pcall(GetThreatPlatesErrors, bug_grabber)
+	if not ok then return end
+
+	local classes = {}
+	for _, err in ipairs(errors) do
+		local error_class = ClassifyLuaError(err.message)
+		local entry = classes[error_class[1]]
+		if not entry then
+			entry = { Name = error_class[2], Errors = 0, Occurrences = 0, Locations = {}, Message = err.message }
+			classes[error_class[1]] = entry
+		end
+		entry.Errors = entry.Errors + 1
+		entry.Occurrences = entry.Occurrences + (tonumber(err.counter) or 1)
+
+		local location = GetLuaErrorLocation(err)
+		if not tContains(entry.Locations, location) then
+			entry.Locations[#entry.Locations + 1] = location
+		end
+	end
+	return classes
+end
+
+local function CheckLuaErrors(result)
+	local classes = GetLuaErrorClasses()
+	if not classes then
+		if GetLuaErrorState() == "None" then
+			result:Finding("Lua errors are not shown. Install BugSack and !BugGrabber to see and classify them.")
+		else
+			result:Info("Lua errors can only be classified with !BugGrabber.")
+		end
+		return
+	end
+
+	for _, error_class in ipairs(LUA_ERROR_CLASSES) do
+		local entry = classes[error_class[1]]
+		if entry then
+			result:Finding(entry.Name .. ": " .. entry.Errors .. " error(s), occurred " .. entry.Occurrences .. " time(s) at " ..
+				table.concat(entry.Locations, ", "))
+			if type(entry.Message) == "string" and not IsSecretValueTP(entry.Message) then
+				result:Info("  e.g.: " .. EscapeText(entry.Message:sub(1, 200)))
+			end
+		end
+	end
+end
+
+-- Client and installation: client detection, out-of-date version, and WoW APIs that Threat Plates needs. Past patches
+-- removed or moved APIs (GetSpellInfo [GH-524, GH-544], LoadAddOn [GH-549, GH-638], GetSpecialization [GH-518],
+-- WOW_PROJECT_ID of WoW Forever [GH-753]), which caused Lua errors on login. Each entry lists alternative names (one
+-- of them must exist) and optionally the clients it is needed on.
+local DIAGNOSE_REQUIRED_APIS = {
+	{ "C_NamePlate.GetNamePlateForUnit" }, { "C_NamePlate.GetNamePlates" }, { "C_Timer.After" }, { "C_Timer.NewTicker" },
+	{ "C_CVar.GetCVar" }, { "C_CVar.SetCVar" }, { "C_AddOns.IsAddOnLoaded" }, { "C_AddOns.GetAddOnMetadata" },
+	{ "C_AddOns.LoadAddOn", "LoadAddOn" }, { "C_Spell.GetSpellInfo", "GetSpellInfo" }, { "C_Spell.GetSpellTexture", "GetSpellTexture" },
+	{ "UnitGUID" }, { "UnitHealth" }, { "UnitHealthMax" }, { "UnitReaction" }, { "UnitSelectionColor" }, { "UnitClassification" },
+	{ "UnitEffectiveLevel" }, { "UnitCastingInfo" }, { "UnitChannelInfo" }, { "UnitThreatSituation" }, { "GetRaidTargetIndex" },
+	{ "GetPartyAssignment" }, { "UnitGroupRolesAssigned" },
+	{ "C_SpecializationInfo.GetSpecialization", "GetSpecialization", Mists = true },
+	{ "C_SpecializationInfo.GetSpecializationInfo", "GetSpecializationInfo", Mists = true },
+	{ "C_UnitAuras.GetPlayerAuraBySpellID", BeforeMists = true },
+	{ "issecretvalue", MidnightAPI = true }, { "UnitHealthPercent", MidnightAPI = true }, { "UnitCastingDuration", MidnightAPI = true },
+	{ "UnitChannelDuration", MidnightAPI = true }, { "C_CurveUtil.CreateColorCurve", MidnightAPI = true },
+	{ "C_CurveUtil.EvaluateColorValueFromBoolean", MidnightAPI = true }, { "C_UnitAuras.GetUnitAuras", MidnightAPI = true },
+	{ "CreateUnitHealPredictionCalculator", MidnightAPI = true },
+}
+
+-- Client flags of Init.lua, exactly one of them must be set
+local DIAGNOSE_CLIENT_FLAGS = { "IS_MAINLINE", "IS_FOREVER", "IS_CLASSIC", "IS_TBC_CLASSIC", "IS_WRATH_CLASSIC", "IS_CATA_CLASSIC", "IS_MISTS_CLASSIC" }
+
+local DIAGNOSE_LIBRARIES = { "AceDB-3.0", "AceConfigDialog-3.0", "AceGUI-3.0", "LibSharedMedia-3.0", "LibCustomGlow-1.0", "LibDualSpec-1.0", "LibDeflate" }
+
+local function GetGlobalByPath(path)
+	local value = _G
+	for name in path:gmatch("[^%.]+") do
+		if type(value) ~= "table" then return end
+		value = value[name]
+	end
+	return value
+end
+
+local function IsRequiredAPI(api)
+	if api.Mists then return Addon.ExpansionIsAtLeastMists end
+	if api.BeforeMists then return not Addon.ExpansionIsAtLeastMists end
+	if api.MidnightAPI then return Addon.HAS_MIDNIGHT_API end
+	return true
+end
+
+local function CheckEnvironment(result)
+	local client_flags = {}
+	for _, client_flag in ipairs(DIAGNOSE_CLIENT_FLAGS) do
+		if Addon[client_flag] then
+			client_flags[#client_flags + 1] = client_flag
+		end
+	end
+	result:Info("Client: " .. JoinOrNone(client_flags) .. " - expansion level: " .. tostring(Addon.GetExpansionLevel()) ..
+		" - Midnight API: " .. tostring(Addon.HAS_MIDNIGHT_API == true))
+	if #client_flags ~= 1 then
+		result:Finding("Client detection: " .. #client_flags .. " client flags are set instead of exactly one")
+	end
+
+	local GetAddOnInfo = (C_AddOns and C_AddOns.GetAddOnInfo) or _G.GetAddOnInfo
+	if GetAddOnInfo then
+		local _, _, _, _, reason = GetAddOnInfo(ADDON_NAME)
+		if reason == "INTERFACE_VERSION" then
+			result:Finding("Threat Plates is out of date for this client (loaded via \"Load out of date AddOns\") - wrong version for this client?")
+		end
+	end
+
+	if not Addon.db then
+		result:Finding("Settings are not loaded")
+	end
+
+	local missing_apis = {}
+	for _, api in ipairs(DIAGNOSE_REQUIRED_APIS) do
+		if IsRequiredAPI(api) then
+			local exists = false
+			for _, name in ipairs(api) do
+				exists = exists or GetGlobalByPath(name) ~= nil
+			end
+			if not exists then
+				missing_apis[#missing_apis + 1] = table.concat(api, "/")
+			end
+		end
+	end
+	if #missing_apis > 0 then
+		result:Finding("Missing WoW APIs (removed or moved by Blizzard?): " .. table.concat(missing_apis, ", "))
+	end
+
+	local libraries = {}
+	for _, library in ipairs(DIAGNOSE_LIBRARIES) do
+		local _, minor = LibStub:GetLibrary(library, true)
+		libraries[#libraries + 1] = library .. " " .. tostring(minor or "n/a")
+	end
+	result:Info("Libraries: " .. table.concat(libraries, ", "))
+end
+
+-- Nameplate state: the nameplates deviating from the expected state (see GetPlateDeviations) and Threat Plates'
+-- references to nameplates. Stale references attach highlights, mouseover effects or script results to the wrong
+-- nameplate [GH-421, GH-535, GH-554, Comment #8666].
+local DIAGNOSE_META_UNITS = { "target", "focus", "mouseover", "softenemy", "softfriend", "softinteract" }
+
+local function GetFrameUnitText(tp_frame)
+	local plate = tp_frame and tp_frame:GetParent()
+	local plate_name = (plate and plate.GetName and plate:GetName()) or "?"
+	return plate_name .. " (" .. tostring(tp_frame and tp_frame.unit and tp_frame.unit.unitid) .. ")"
+end
+
+local function CheckHighlight(result, meta_unitid, highlight_frame)
+	if not (highlight_frame and highlight_frame:IsShown()) then return end
+
+	local tp_frame = highlight_frame:GetParent()
+	local unit = tp_frame and tp_frame.unit
+	if not (unit and tp_frame.Active and Addon.UnitIsUnit(meta_unitid, unit.unitid)) then
+		result:Finding("Highlight of " .. meta_unitid .. " shown on " .. GetFrameUnitText(tp_frame))
+	end
+end
+
+-- Information about the target for analyzing wrong reactions, colors or visibility (formerly the debug commands
+-- /tptp unit and /tptp reaction)
+local function AddTargetUnitInfo(result)
+	local unitid = "target"
+	if not UnitExists(unitid) then
+		result:Info("Target: none")
+		return
+	end
+
+	result:Info("Target: reaction=" .. GetResultsText(Addon.GetUnitReactionToPlayer, unitid) ..
+		", can attack=" .. GetResultsText(UnitCanAttack, "player", unitid) ..
+		", friend=" .. GetResultsText(UnitIsFriend, "player", unitid) ..
+		", selection color=" .. GetResultsText(UnitSelectionColor, unitid, true) ..
+		", selection type=" .. GetResultsText(_G.UnitSelectionType, unitid))
+	result:Info("  player controlled=" .. GetResultsText(UnitPlayerControlled, unitid) ..
+		", controlled by player=" .. GetResultsText(UnitIsOwnerOrControllerOfUnit, "player", unitid) ..
+		", player's pet=" .. tostring(Addon.UnitIsUnit(unitid, "pet")) ..
+		", other player's pet=" .. GetResultsText(UnitIsOtherPlayersPet, unitid) ..
+		", battle pet=" .. GetResultsText(_G.UnitIsBattlePet, unitid) ..
+		", widgets only=" .. GetResultsText(_G.UnitNameplateShowsWidgetsOnly, unitid) ..
+		", PvP=" .. GetResultsText(UnitIsPVP, unitid) .. ", PvP sanctuary=" .. GetResultsText(UnitIsPVPSanctuary, unitid))
+
+	local tp_frame = GetTargetThreatPlate()
+	if not tp_frame then
+		result:Info("  TP unit data: no active Threat Plates nameplate")
+		return
+	end
+
+	local fields = {}
+	for key, value in pairs(tp_frame.unit) do
+		if type(value) ~= "table" then
+			fields[#fields + 1] = tostring(key) .. "=" .. EscapeText(DiagnoseValue(value))
+		end
+	end
+	table.sort(fields)
+	result:Info("  TP unit data: " .. table.concat(fields, ", "))
+end
+
+local function CheckNameplates(result)
+	local plates = C_NamePlate.GetNamePlates()
+	local deviating = 0
+	for _, plate in ipairs(plates) do
+		local deviations = GetPlateDeviations(plate)
+		if deviations and #deviations > 0 then
+			deviating = deviating + 1
+			result:Finding(plate:GetName() .. " (" .. tostring(GetPlateUnit(plate)) .. "): " .. table.concat(deviations, ", "))
+		end
+	end
+	result:Info("Nameplates: " .. #plates .. " - deviating from the expected state: " .. deviating)
+	AddTargetUnitInfo(result)
+
+	for unitid, tp_frame in pairs(Addon.PlatesByUnit) do
+		if not tp_frame.Active or tp_frame.unit.unitid ~= unitid then
+			result:Finding("Unit " .. unitid .. " registered for " .. GetFrameUnitText(tp_frame))
+		end
+	end
+
+	for guid, plate in pairs(Addon.PlatesByGUID) do
+		local tp_frame = plate.TPFrame
+		local plate_guid = tp_frame and tp_frame.Active and tp_frame.unit.guid
+		if not plate_guid or DiffersAndComparable(plate_guid, guid) then
+			result:Finding("GUID registered for " .. GetFrameUnitText(tp_frame) .. ", which shows another unit")
+		end
+	end
+
+	for _, meta_unitid in ipairs(DIAGNOSE_META_UNITS) do
+		local reference = Addon.PlatesByMetaUnit[meta_unitid]
+		local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, meta_unitid)
+		local tp_frame = ok and plate and plate.TPFrame
+		if reference and reference.Active and not Addon.UnitIsUnit(meta_unitid, reference.unit.unitid) then
+			result:Finding("Reference to " .. meta_unitid .. " is " .. GetFrameUnitText(reference) .. ", which shows another unit")
+		elseif tp_frame and tp_frame.Active and reference ~= tp_frame and meta_unitid ~= "mouseover" then
+			result:Finding("No reference to the nameplate of " .. meta_unitid .. ", " .. GetFrameUnitText(tp_frame))
+		end
+	end
+
+	local target_art_widget = Addon.Widgets.Widgets.TargetArt
+	if target_art_widget and target_art_widget.GetDiagnosisData then
+		local highlight_frames, focus_frame = target_art_widget:GetDiagnosisData()
+		for meta_unitid, highlight_frame in pairs(highlight_frames) do
+			CheckHighlight(result, meta_unitid, highlight_frame)
+		end
+		CheckHighlight(result, "focus", focus_frame)
+	end
+
+	for _, tp_frame in pairs(Addon.PlatesCreated) do
+		if not tp_frame.Active then
+			for widget_name, widget_frame in pairs(tp_frame.widgets or {}) do
+				if widget_frame.Active then
+					result:Finding("Widget " .. widget_name .. " active on " .. GetFrameUnitText(tp_frame) .. ", which shows no unit")
+				end
+			end
+		end
+	end
+end
+
+-- Widgets and events: a widget whose enabled state differs from its settings (settings change not applied, e.g., only
+-- after opening the options [GH-685, GH-737]), a disabled widget that is still subscribed to events and is then
+-- called with frames that were torn down [GH-674], a subscription without handler ("attempt to call field '?'"
+-- [GH-614, GH-679]), and events that are subscribed, but not registered at WoW (never received).
+local function IsWidgetEnabledInHandler(widget_handler, widget_name, widget)
+	if widget.TargetOnly then
+		return widget_handler.EnabledTargetWidgets[widget_name] ~= nil
+	elseif widget.FocusOnly then
+		return widget_handler.EnabledFocusWidget == widget
+	end
+	return widget_handler.EnabledWidgets[widget_name] ~= nil
+end
+
+local function GetSubscriberName(subscriber)
+	if type(subscriber) == "table" and type(subscriber.Name) == "string" then
+		return subscriber.Name
+	elseif subscriber == Addon then
+		return "Threat Plates"
+	end
+	return tostring(subscriber)
+end
+
+local function CheckWidgetsAndEvents(result)
+	local widget_handler = Addon.Widgets
+
+	local widget_names = {}
+	for widget_name in pairs(widget_handler.Widgets) do
+		widget_names[#widget_names + 1] = widget_name
+	end
+	table.sort(widget_names)
+
+	local enabled_by_widget, enabled_widgets = {}, {}
+	for _, widget_name in ipairs(widget_names) do
+		local widget = widget_handler.Widgets[widget_name]
+		local enabled = IsWidgetEnabledInHandler(widget_handler, widget_name, widget)
+		enabled_by_widget[widget] = enabled
+		if enabled then
+			enabled_widgets[#enabled_widgets + 1] = widget_name
+		end
+
+		local ok, enabled_in_settings = pcall(widget.IsEnabled, widget)
+		if ok and (enabled_in_settings and true or false) ~= enabled then
+			result:Finding("Widget " .. widget_name .. " is " .. ((enabled and "enabled") or "disabled") ..
+				", but " .. ((enabled and "disabled") or "enabled") .. " in the settings")
+		end
+	end
+	result:Info("Enabled widgets: " .. JoinOrNone(enabled_widgets))
+
+	local events_of_disabled_widgets, events_of_enabled_widgets = {}, {}
+	Addon.EventService.ForEachSubscription(function(subscriber, event, handler, unitid, registered)
+		local event_text = event .. ((unitid and (" (" .. unitid .. ")")) or "")
+		local subscriber_name = GetSubscriberName(subscriber)
+
+		if enabled_by_widget[subscriber] then
+			local events = events_of_enabled_widgets[subscriber_name] or {}
+			events[#events + 1] = event_text
+			events_of_enabled_widgets[subscriber_name] = events
+		elseif enabled_by_widget[subscriber] == false then
+			local events = events_of_disabled_widgets[subscriber_name] or {}
+			events[#events + 1] = event_text
+			events_of_disabled_widgets[subscriber_name] = events
+		end
+		if handler == true and (type(subscriber) ~= "table" or type(subscriber[event]) ~= "function") then
+			result:Finding(subscriber_name .. " is subscribed to " .. event_text .. " without a handler")
+		end
+		if not registered then
+			result:Finding(event_text .. " is not registered at WoW, " .. subscriber_name .. " never receives it")
+		end
+	end)
+
+	-- Events of the enabled widgets (formerly the debug command /tptp debug WidgetHandler)
+	for _, widget_name in ipairs(enabled_widgets) do
+		local events = events_of_enabled_widgets[widget_name] or {}
+		table.sort(events)
+		result:Info("  " .. widget_name .. ": " .. JoinOrNone(events))
+	end
+
+	for subscriber_name, events in pairs(events_of_disabled_widgets) do
+		table.sort(events)
+		result:Finding("Disabled widget " .. subscriber_name .. " is still subscribed to: " .. table.concat(events, ", "))
+	end
+end
+
+-- CVars: settings that depend on CVars, but cache them. CVars only have their saved values with VARIABLES_LOADED,
+-- after Threat Plates read its settings, so a cached value can be wrong until the options are opened [GH-780].
+-- Transparency for occluded units only works with certain CVar values [GH-665, GH-702, GH-721].
+local DIAGNOSE_SOFT_TARGET_ICON_CVARS = {
+	softenemy = "SoftTargetIconEnemy", softfriend = "SoftTargetIconFriend", softinteract = "SoftTargetIconInteract",
+	GameObject = "SoftTargetIconGameObject",
+}
+
+local function CheckCVars(result, db)
+	local CVars = Addon.CVars
+
+	local occlusion_cvars = { "nameplateMinAlpha", "nameplateMaxAlpha", "nameplateOccludedAlphaMult", "nameplateSelectedAlpha", "nameplateNotSelectedAlpha" }
+	local occlusion_values = {}
+	for _, cvar in ipairs(occlusion_cvars) do
+		occlusion_values[#occlusion_values + 1] = DiagnoseCVar(cvar) or (cvar .. "=n/a")
+	end
+
+	local occlusion_setting = db.nameplate.toggle.OccludedUnits and true or false
+	local cvars_invalid = CVars.InvalidCVarsForOcclusionDetection() and true or false
+	result:Info("Transparency for occluded units: " .. tostring(occlusion_setting) .. " - " .. table.concat(occlusion_values, ", "))
+	if occlusion_setting and cvars_invalid then
+		result:Finding("Transparency for occluded units is enabled, but the CVars above prevent detecting occluded units (fix them in the transparency options)")
+	end
+	local occlusion_detection = Addon.Transparency.OcclusionDetectionIsEnabled() and true or false
+	if occlusion_detection ~= (occlusion_setting and not cvars_invalid) then
+		result:Finding("Occlusion detection is " .. ((occlusion_detection and "on") or "off") .. ", although the setting and CVars say otherwise (change not applied)")
+	end
+
+	local target_art_widget = Addon.Widgets.EnabledTargetWidgets.TargetArt
+	if target_art_widget and target_art_widget.GetDiagnosisData then
+		local _, _, soft_target_settings = target_art_widget:GetDiagnosisData()
+		for key, cvar in pairs(DIAGNOSE_SOFT_TARGET_ICON_CVARS) do
+			local cached = soft_target_settings[key] and soft_target_settings[key].Enabled
+			if cached ~= nil and CVars:IsAvailable(cvar) and (cached and true or false) ~= CVars:GetAsBool(cvar) then
+				result:Finding("Soft target icon setting for " .. key .. " differs from " .. DiagnoseCVar(cvar) .. " (change not applied)")
+			end
+		end
+	end
+
+	local backup = {}
+	for cvar, value in pairs(db.CVarsBackup or {}) do
+		backup[#backup + 1] = (DiagnoseCVar(cvar) or (cvar .. "=n/a")) .. " (before: " .. tostring(value) .. ")"
+	end
+	table.sort(backup)
+	result:Info("CVars changed by Threat Plates: " .. JoinOrNone(backup))
+end
+
+-- Threat and roles: the player's role, the off-tank cache and the threat level of nameplates in combat. A missed
+-- update leaves nameplates in the wrong threat color [GH-589, GH-617, GH-707, GH-737, GH-796].
+local function CountGroupTanks()
+	local count = 0
+
+	local function CountGroupMember(unitid)
+		if UnitExists(unitid) then
+			local role = UnitGroupRolesAssigned(unitid)
+			if GetPartyAssignment("MAINTANK", unitid) or (not IsSecretValueTP(role) and role == "TANK") then
+				count = count + 1
+			end
+		end
+	end
+
+	if IsInRaid() then
+		for i = 1, GetNumGroupMembers() do
+			if not Addon.UnitIsUnit("raid" .. i, "player") then
+				CountGroupMember("raid" .. i)
+			end
+		end
+	else
+		for i = 1, GetNumSubgroupMembers() do
+			CountGroupMember("party" .. i)
+		end
+	end
+
+	return count
+end
+
+-- Returns the threat level expected from the unit's threat situation (see UpdateThreatStatus in Threat.lua), or nil
+-- if the player is not on the unit's threat table or the threat situation is secret
+local function GetExpectedThreatLevel(unitid, threat_db, role)
+	local threat_status = UnitThreatSituation("player", unitid)
+	if threat_status == nil or IsSecretValueTP(threat_status) then return end
+
+	if threat_status < 2 and threat_db.toggle.OffTank and role == "tank" then
+		local tank_units, pet_units = Addon.Threat.GetOffTankUnits()
+		for _, units in ipairs({ tank_units, pet_units }) do
+			for _, tank_unitid in ipairs(units) do
+				local tank_threat_status = UnitThreatSituation(tank_unitid, unitid)
+				if tank_threat_status and not IsSecretValueTP(tank_threat_status) and tank_threat_status >= 2 then
+					return "OFFTANK"
+				end
+			end
+		end
+	end
+
+	return Addon.THREAT_REFERENCE[threat_status]
+end
+
+-- Threat information about the target (formerly the debug command /tptp threat)
+local function AddTargetThreatInfo(result)
+	local tp_frame = GetTargetThreatPlate()
+	if not tp_frame then
+		result:Info("Target: no active Threat Plates nameplate")
+		return
+	end
+
+	local unit = tp_frame.unit
+	local threat_text = "Target: threat (tanking / status / scaled % / raw % / value) of player: " ..
+		GetResultsText(UnitDetailedThreatSituation, "player", unit.unitid)
+	if UnitExists("pet") then
+		threat_text = threat_text .. " - of pet: " .. GetResultsText(UnitDetailedThreatSituation, "pet", unit.unitid)
+	end
+	result:Info(threat_text)
+
+	local ok, color = pcall(Addon.Color.GetThreatColor, unit)
+	local color_text = (not ok and "error") or (type(color) == "table" and GetResultsText(function() return color.r, color.g, color.b end)) or "none"
+	result:Info("  combat: player=" .. GetResultsText(UnitAffectingCombat, "player") .. ", unit=" .. DiagnoseValue(unit.InCombat) ..
+		" - threat level: " .. DiagnoseValue(unit.ThreatLevel) .. " - feedback: " .. GetResultsText(Addon.Threat.ShowFeedback, unit) ..
+		" - threat style: " .. GetResultsText(Addon.Style.GetThreatStyle, unit) .. " - threat color: " .. color_text)
+end
+
+local function CheckThreat(result, db)
+	local threat_db = db.threat
+	local role = Addon.GetPlayerRole()
+	result:Info("Threat system: " .. tostring(threat_db.ON) .. " - role: " .. tostring(role) ..
+		" (automatic detection: " .. tostring(db.optionRoleDetectionAutomatic) .. ") - off-tanks: " .. tostring(threat_db.toggle.OffTank) ..
+		" - pets as off-tanks: " .. tostring(threat_db.toggle.OffTankPets) .. " - threat table: " .. tostring(threat_db.UseThreatTable or Addon.HAS_MIDNIGHT_API))
+
+	-- From Mists on, the role is determined by the specialization and cached when it changes
+	if Addon.ExpansionIsAtLeastMists then
+		local specialization = GetSpecialization()
+		if specialization then
+			local expected_role
+			if db.optionRoleDetectionAutomatic then
+				expected_role = (select(5, GetSpecializationInfo(specialization)) == "TANK" and "tank") or "dps"
+			else
+				expected_role = (Addon.db.char.spec[specialization] and "tank") or "dps"
+			end
+			if role ~= expected_role then
+				result:Finding("Role is " .. tostring(role) .. ", but " .. expected_role .. " for the current specialization (change not applied)")
+			end
+		end
+
+		if not db.optionRoleDetectionAutomatic then
+			local spec_roles = {}
+			for spec_index, is_tank in pairs(Addon.db.char.spec) do
+				spec_roles[#spec_roles + 1] = tostring(spec_index) .. "=" .. ((is_tank and "tank") or "dps")
+			end
+			table.sort(spec_roles)
+			result:Info("Roles set for specializations: " .. JoinOrNone(spec_roles))
+		end
+	end
+
+	if threat_db.toggle.OffTank then
+		local tank_units, pet_units = Addon.Threat.GetOffTankUnits()
+		result:Info("Off-tanks: " .. JoinOrNone(tank_units) .. " - pets: " .. JoinOrNone(pet_units))
+		if not Addon.IsInPvPInstance then
+			local group_tanks = CountGroupTanks()
+			if group_tanks ~= #tank_units then
+				result:Finding("Off-tanks: " .. #tank_units .. " cached, but the group has " .. group_tanks .. " other tank(s) (group or role change not applied)")
+			end
+		end
+	end
+
+	AddTargetThreatInfo(result)
+
+	if not (threat_db.ON and InCombatLockdown()) then
+		result:Info("Threat levels of nameplates are only checked in combat with the threat system enabled.")
+		return
+	end
+
+	-- Guardians tanking a mob are only detected on clients without Midnight's API, by the mob's target (see Threat.lua)
+	local guardians_as_off_tanks = threat_db.toggle.OffTankPets and not Addon.HAS_MIDNIGHT_API
+	for unitid, tp_frame in Addon:GetActiveThreatPlates() do
+		local unit = tp_frame.unit
+		if unit.reaction ~= "FRIENDLY" and unit.type ~= "PLAYER" and not IsSecretValueTP(unit.ThreatLevel) then
+			local expected_level = GetExpectedThreatLevel(unitid, threat_db, role)
+			if expected_level and expected_level ~= unit.ThreatLevel and not (unit.ThreatLevel == "OFFTANK" and guardians_as_off_tanks) then
+				result:Finding(GetFrameUnitText(tp_frame) .. ": threat level is " .. tostring(unit.ThreatLevel) .. ", but " .. expected_level ..
+					" from the threat situation (update missed?)")
+			end
+		end
+	end
+end
+
+-- Profiles: with spec profiles, the profile must match the current specialization. It was only switched after
+-- opening the options [GH-685].
+local function CheckProfile(result)
+	local db = Addon.db
+	local current_profile = db:GetCurrentProfile()
+	result:Info("Profile: " .. tostring(current_profile))
+
+	if not db.IsDualSpecEnabled then
+		result:Info("Spec profiles: not available on this client")
+		return
+	elseif not db:IsDualSpecEnabled() then
+		result:Info("Spec profiles: disabled")
+		return
+	end
+
+	local expected_profile = db:GetDualSpecProfile()
+	result:Info("Spec profiles: enabled - profile for the current specialization: " .. tostring(expected_profile))
+	if expected_profile ~= current_profile then
+		result:Finding("Profile is " .. tostring(current_profile) .. ", but " .. tostring(expected_profile) .. " for the current specialization (specialization change not applied)")
+	end
+end
+
+-- Font settings: invalid values cause Lua errors in SetFont or SetJustifyH/V [GH-464, GH-512, GH-522, GH-683, GH-684],
+-- unavailable fonts (e.g., from a disabled SharedMedia addon) are replaced by the default font.
+local VALID_FONT_FLAGS = { OUTLINE = true, THICKOUTLINE = true, MONOCHROME = true }
+local VALID_JUSTIFY_H = { LEFT = true, CENTER = true, RIGHT = true }
+local VALID_JUSTIFY_V = { TOP = true, MIDDLE = true, BOTTOM = true }
+
+local function AreFontFlagsValid(flags)
+	if type(flags) ~= "string" then return false end
+	for flag in flags:gmatch("[^,]+") do
+		flag = flag:match("^%s*(.-)%s*$")
+		if flag ~= "" and not VALID_FONT_FLAGS[flag] then
+			return false
+		end
+	end
+	return true
+end
+
+local function CheckFont(result, font, path)
+	local typeface = font.Typeface
+	if type(typeface) ~= "string" or not Addon.LibSharedMedia:Fetch("font", typeface, true) then
+		result:Finding(path .. ": font " .. tostring(typeface) .. " is not available (the default font is used)")
+	end
+	if font.Size ~= nil and (type(font.Size) ~= "number" or font.Size <= 0) then
+		result:Finding(path .. ": invalid font size " .. tostring(font.Size))
+	end
+	if font.flags ~= nil and not AreFontFlagsValid(font.flags) then
+		result:Finding(path .. ": invalid font flags " .. tostring(font.flags))
+	end
+	if font.HorizontalAlignment ~= nil and not VALID_JUSTIFY_H[font.HorizontalAlignment] then
+		result:Finding(path .. ": invalid horizontal alignment " .. tostring(font.HorizontalAlignment))
+	end
+	if font.VerticalAlignment ~= nil and not VALID_JUSTIFY_V[font.VerticalAlignment] then
+		result:Finding(path .. ": invalid vertical alignment " .. tostring(font.VerticalAlignment))
+	end
+end
+
+-- AceDB's profile table only contains changed values, defaults are looked up via metatables. So the keys of the
+-- defaults are traversed as well, the values are always read from the profile.
+local function CheckFontSettings(result, settings, defaults, path, depth)
+	local keys = {}
+	for key in pairs(settings) do keys[key] = true end
+	for key in pairs(defaults or {}) do
+		if key ~= "*" and key ~= "**" then keys[key] = true end
+	end
+
+	for key in pairs(keys) do
+		local value = settings[key]
+		if type(value) == "table" and depth < 15 then
+			local value_path = path .. "." .. tostring(key)
+			local value_defaults = type(defaults) == "table" and type(defaults[key]) == "table" and defaults[key] or nil
+			if value.Typeface ~= nil then
+				CheckFont(result, value, value_path)
+			end
+			CheckFontSettings(result, value, value_defaults, value_path, depth + 1)
+		end
+	end
+end
+
+local function CheckSettings(result, db)
+	local defaults = Addon.db.defaults and Addon.db.defaults.profile
+	CheckFontSettings(result, db, defaults, "profile", 0)
+end
+
+-- Performance: Threat Plates' share of the frame time measured by WoW's addon profiler. Spikes caused stuttering in
+-- the past [GH-435, GH-490, GH-607].
+local function CheckPerformance(result)
+	local profiler = C_AddOnProfiler
+	if not (profiler and profiler.GetAddOnMetric and profiler.IsEnabled and profiler.IsEnabled()) then
+		result:Info("WoW's addon profiler is not available.")
+		return
+	end
+
+	local metric = Enum.AddOnProfilerMetric
+	local function GetMetric(addon_metric)
+		return profiler.GetAddOnMetric(ADDON_NAME, addon_metric) or 0
+	end
+
+	local recent, all_addons = GetMetric(metric.RecentAverageTime), profiler.GetOverallMetric(metric.RecentAverageTime) or 0
+	result:Info(string.format("Time per frame: %.3f ms (recent), %.3f ms (session), %.3f ms (encounter) - peak: %.1f ms", recent,
+		GetMetric(metric.SessionAverageTime), GetMetric(metric.EncounterAverageTime), GetMetric(metric.PeakTime)))
+	if all_addons > 0 then
+		result:Info(string.format("Share of all addons (recent): %.0f%%", recent / all_addons * 100))
+	end
+	result:Info("Frames over 5 ms: " .. GetMetric(metric.CountTimeOver5Ms) .. ", over 10 ms: " .. GetMetric(metric.CountTimeOver10Ms) ..
+		", over 50 ms: " .. GetMetric(metric.CountTimeOver50Ms))
+
+	local frames_over_100ms = GetMetric(metric.CountTimeOver100Ms)
+	if frames_over_100ms > 0 then
+		result:Finding("Threat Plates took more than 100 ms in " .. frames_over_100ms .. " frame(s) (over 500 ms: " ..
+			GetMetric(metric.CountTimeOver500Ms) .. ") - this causes stuttering")
+	end
+end
+
+-- Key: argument of /tptp diagnose, Code: used in the diagnosis code
+local DIAGNOSE_CHECKS = {
+	{ Key = "errors", Code = "E", Title = "Lua errors", Run = CheckLuaErrors },
+	{ Key = "env", Code = "V", Title = "Client and installation", Run = CheckEnvironment },
+	{ Key = "plates", Code = "P", Title = "Nameplate state", Run = CheckNameplates },
+	{ Key = "widgets", Code = "W", Title = "Widgets and events", Run = CheckWidgetsAndEvents },
+	{ Key = "cvars", Code = "K", Title = "CVars", Run = CheckCVars, NeedsSettings = true },
+	{ Key = "threat", Code = "Y", Title = "Threat and roles", Run = CheckThreat, NeedsSettings = true },
+	{ Key = "profile", Code = "R", Title = "Profiles", Run = CheckProfile, NeedsSettings = true },
+	{ Key = "settings", Code = "F", Title = "Font settings", Run = CheckSettings, NeedsSettings = true },
+	{ Key = "perf", Code = "C", Title = "Performance", Run = CheckPerformance },
+}
+
+-- Runs a check. A check that fails (e.g., because of unexpected data) must not prevent the other checks.
+local function RunCheck(check)
+	local result = NewCheckResult()
+	local db = Addon.db and Addon.db.profile
+	if check.NeedsSettings and not db then
+		result:Info("Settings are not loaded.")
+		return result
+	end
+
+	local ok, error_message = pcall(check.Run, result, db)
+	if not ok then
+		result.Error = EscapeText(error_message)
+	end
+	return result
+end
+
+local function RunAllChecks()
+	local results = {}
+	for i, check in ipairs(DIAGNOSE_CHECKS) do
+		results[i] = RunCheck(check)
+	end
+	return results
+end
+
+local function PrintCheckDetails(check, result)
+	PrintSection(check.Title)
+	for _, line in ipairs(result.Lines) do
+		if line[2] then
+			Addon.Logging.Warning(line[1])
+		else
+			Addon.Logging.Print(line[1])
+		end
+	end
+	if result.Error then
+		Addon.Logging.Warning("Check failed: " .. result.Error)
+	elseif #result.Findings == 0 then
+		Addon.Logging.Print("No problems found.")
+	end
+end
+
+local function PrintCheckSummary(results)
+	PrintSection("Checks")
+	for i, check in ipairs(DIAGNOSE_CHECKS) do
+		local result = results[i]
+		if result.Error then
+			Addon.Logging.Warning(check.Title .. ": check failed - details: /tptp diagnose " .. check.Key)
+		elseif #result.Findings > 0 then
+			Addon.Logging.Warning(check.Title .. ": " .. #result.Findings .. " problem(s) - details: /tptp diagnose " .. check.Key)
+		else
+			Addon.Logging.Print(check.Title .. ": OK")
+		end
+	end
+end
+
+-- Part of the diagnosis code with the number of problems per check, e.g., "E2,P1" ("-": none, "!" after the code: check failed)
+local function GetChecksCode(results)
+	local parts = {}
+	for i, check in ipairs(DIAGNOSE_CHECKS) do
+		local result = results[i]
+		if result.Error then
+			parts[#parts + 1] = check.Code .. "!"
+		elseif #result.Findings > 0 then
+			parts[#parts + 1] = check.Code .. #result.Findings
+		end
+	end
+	return (#parts > 0 and table.concat(parts, ",")) or "-"
+end
+
+-- Part of the diagnosis code with the number of different errors and their occurrences per class, e.g., "S2x10,C1x3"
+-- ("-": none, "?": cannot be classified)
+local function GetLuaErrorClassesCode()
+	local classes = GetLuaErrorClasses()
+	if not classes then return "?" end
+
+	local parts = {}
+	for _, error_class in ipairs(LUA_ERROR_CLASSES) do
+		local entry = classes[error_class[1]]
+		if entry then
+			parts[#parts + 1] = error_class[1] .. entry.Errors .. "x" .. entry.Occurrences
+		end
+	end
+	return (#parts > 0 and table.concat(parts, ",")) or "-"
+end
+
 -- Diagnosis code: all information of the diagnosis in one short line that users can copy into bug reports.
 -- The code is compressed and encoded with LibDeflate (CompressDeflate, EncodeForPrint); Source/decode_diagnosis_code.py
 -- decodes it. Decoded format, parts separated by ";":
---   d=<format version>, currently 1
+--   d=<format version>, currently 2 (version 1 had no parts c and ec and fewer codes in part p)
 --   tp=<Threat Plates version>, wow=<client version>.<build>, x=<expansion level>
 --   s=<addon enabled><in combat>,<instance type>
 --   cv=<nameplateShowAll><nameplateShowEnemies><nameplateShowFriendlyPlayers><nameplateShowFriendlyNpcs>,<nameplateMaxDistance>,<scriptErrors> ("-": CVar does not exist)
@@ -609,10 +1494,14 @@ end
 --   n=<nameplates>,<TP active>,<TP visible>,<Blizzard visible>,<TP not anchored to Blizzard's unit frame>,<nameplates deviating from the expected state>
 --   p=<code><number of nameplates>,... per deviation or state in the order of PLATE_STATE_CODES ("-": none):
 --     U TP unit differs, R unit registered for another frame, F TP reaction differs, A TP expected but not active,
---     I Blizzard expected but TP active, B Blizzard visible, N Blizzard not visible, P TP active without position,
+--     I Blizzard expected but TP active, B Blizzard visible, N Blizzard not visible, X secret TP unit data,
+--     D TP GUID differs, V TP health differs, M TP target/focus/mouseover flag differs, C TP castbar for an ended cast,
+--     S cast without TP castbar, W widget of a disabled widget or another unit, P TP active without position,
 --     T TP active with alpha 0, H Blizzard's unit frame without TP hook, G ignored by TP
 --   t=<target exists><target has nameplate>
 --   e=<Lua errors, see GetLuaErrorCode>
+--   ec=<class><different errors>x<occurrences>,... per class of Lua errors in LUA_ERROR_CLASSES ("-": none, "?": cannot be classified)
+--   c=<code><number of problems>,... per check in DIAGNOSE_CHECKS with problems ("-": none, "<code>!": check failed)
 local AUTOMATION_CODES = { NONE = "N", SHOW_COMBAT = "S", HIDE_COMBAT = "H" }
 
 local function GetVisibilityCode(visibility)
@@ -640,7 +1529,7 @@ end
 
 -- Order of the codes in the part p of the diagnosis code: deviations (see GetPlateDeviations), then states of
 -- nameplates that are not deviations on their own
-local PLATE_STATE_CODES = { "U", "R", "F", "A", "I", "B", "N", "P", "T", "H", "G" }
+local PLATE_STATE_CODES = { "U", "R", "F", "A", "I", "B", "N", "X", "D", "V", "M", "C", "S", "W", "P", "T", "H", "G" }
 
 -- Returns the number of nameplates per deviation or state, e.g., "F1,A1,B1", or "-" if there are none
 local function GetPlateStatesCode(plates)
@@ -699,12 +1588,12 @@ local function GetNameplatesCode(plates)
 	return #plates .. "," .. active .. "," .. tp_visible .. "," .. blizzard_visible .. "," .. not_anchored .. "," .. CountDeviatingPlates(plates)
 end
 
-local function GetDiagnosisCode(db, plates, target_plate, lua_errors_code)
+local function GetDiagnosisCode(db, plates, target_plate, lua_errors_code, check_results)
 	local client_version, build = GetBuildInfo()
 	local _, instance_type = IsInInstance()
 
 	local parts = {
-		"d=1",
+		"d=2",
 		"tp=" .. tostring(Addon.Meta("version")),
 		"wow=" .. client_version .. "." .. build,
 		"x=" .. tostring(Addon.GetExpansionLevel()),
@@ -744,6 +1633,8 @@ local function GetDiagnosisCode(db, plates, target_plate, lua_errors_code)
 	parts[#parts + 1] = "p=" .. GetPlateStatesCode(plates)
 	parts[#parts + 1] = "t=" .. BoolCode(UnitExists("target")) .. BoolCode(target_plate ~= nil)
 	parts[#parts + 1] = "e=" .. lua_errors_code
+	parts[#parts + 1] = "ec=" .. GetLuaErrorClassesCode()
+	parts[#parts + 1] = "c=" .. GetChecksCode(check_results)
 
 	return table.concat(parts, ";")
 end
@@ -814,12 +1705,24 @@ local function PrintNameplateDiagnosis()
 	end
 
 	PrintLuaErrorDiagnosis()
+
+	local check_results = RunAllChecks()
+	PrintCheckSummary(check_results)
+	return check_results
+end
+
+local function PrintDiagnoseUsage()
+	local keys = {}
+	for _, check in ipairs(DIAGNOSE_CHECKS) do
+		keys[#keys + 1] = check.Key
+	end
+	Addon.Logging.Print("Usage: /tptp diagnose [code | all | " .. table.concat(keys, " | ") .. "]")
 end
 
 -- /tptp diagnose code: shows only the diagnosis code, in a dialog to copy it
 local function ShowDiagnosisCode()
 	local db = Addon.db and Addon.db.profile
-	local code = GetDiagnosisCode(db, C_NamePlate.GetNamePlates(), C_NamePlate.GetNamePlateForUnit("target"), GetLuaErrorCode())
+	local code = GetDiagnosisCode(db, C_NamePlate.GetNamePlates(), C_NamePlate.GetNamePlateForUnit("target"), GetLuaErrorCode(), RunAllChecks())
 
 	local LibDeflate = LibStub:GetLibrary("LibDeflate")
 	code = LibDeflate:EncodeForPrint(LibDeflate:CompressDeflate(code, { level = 9 }))
@@ -827,13 +1730,28 @@ local function ShowDiagnosisCode()
 	StaticPopup_Show("ThreatPlatesDiagnosisCode", nil, nil, code)
 end
 
-Debug.PrintVersion = PrintVersion
 
--- /tptp diagnose [code]
+-- /tptp diagnose [code | all | <key of a check>]: without option, the nameplate diagnosis with a summary of all checks;
+-- all adds the details of all checks; the key of a check shows only its details
 Debug.Diagnose = function(option)
+	option = option and option:lower()
 	if option == "code" then
 		ShowDiagnosisCode()
-	else
+	elseif option == nil then
 		PrintNameplateDiagnosis()
+	elseif option == "all" then
+		local check_results = PrintNameplateDiagnosis()
+		for i, check in ipairs(DIAGNOSE_CHECKS) do
+			PrintCheckDetails(check, check_results[i])
+		end
+	else
+		for _, check in ipairs(DIAGNOSE_CHECKS) do
+			if check.Key == option then
+				PrintVersion()
+				PrintCheckDetails(check, RunCheck(check))
+				return
+			end
+		end
+		PrintDiagnoseUsage()
 	end
 end
