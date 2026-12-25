@@ -960,6 +960,13 @@ local function ThreatPlatesIsActive(unitid)
   end
 end
 
+-- Used by /tptp diagnose to compare the expected with the actual state of a nameplate
+Addon.IgnoreUnitForThreatPlates = IgnoreUnitForThreatPlates
+Addon.ThreatPlatesIsActive = ThreatPlatesIsActive
+-- Used by /tptp diagnose to check the references to the nameplates of the (soft) target, focus, and mouseover. The
+-- table is never replaced, so the reference stays valid.
+Addon.PlatesByMetaUnit = PlatesByMetaUnit
+
 -- Hide ThreatPlates nameplates if Blizzard nameplates should be shown for friendly/enemy units
 local function SetVisibilityOfBlizzardNameplate(UnitFrame, unitid)
   -- Not sure if unit.reaction will always be correctly set here, so:

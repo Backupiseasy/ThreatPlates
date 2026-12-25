@@ -517,6 +517,12 @@ function Widget:UpdateSettings()
   self:UpdateAllFramesAfterSettingsUpdate()
 end
 
+-- Used by /tptp diagnose to check that highlights are only shown on the nameplates of the (soft) target and focus, and
+-- that the cached soft target icon settings match their CVars
+function Widget:GetDiagnosisData()
+  return TargetHighlightFrames, FocusWidgetFrame, SoftTargetSettings
+end
+
 function Widget:UpdateAllFramesAfterSettingsUpdate()
   -- Update the widget if it was already created (not true for immediately after Reload UI or if it was never enabled
   -- in this since last Reload UI)

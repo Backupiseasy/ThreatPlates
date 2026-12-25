@@ -70,6 +70,10 @@ local function PrintHelp()
 	Addon.Logging.Print(L["  profile <name>          Switch the current profile to <name>"])
 	Addon.Logging.Print(L["  legacy-custom-styles    Adds (legacy) default custom styles for nameplates that are deleted when migrating custom nameplates to the current format"])
 	Addon.Logging.Print(L["  toggle-scripting        Enable or disable scripting support (for beta testing)"])
+	Addon.Logging.Print(L["  diagnose                Prints basic information for bug reports"])
+	Addon.Logging.Print(L["  diagnose code           Shows basic information for bug reports as a short code to copy"])
+	Addon.Logging.Print(L["  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"])
+	Addon.Logging.Print(L["  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"])
 	Addon.Logging.Print(L["  help                    Prints this help message"])
 	Addon.Logging.Print(L["  <no option>             Displays options dialog"])
 	Addon.Logging.Print(L["Additional chat commands:"])
@@ -77,19 +81,6 @@ local function PrintHelp()
 	Addon.Logging.Print(L["  /tptptoggle    Toggle Role from one to the other"])
 	Addon.Logging.Print(L["  /tptpdps       Toggles DPS/Healing threat plates"])
 	Addon.Logging.Print(L["  /tptptank      Toggles Tank threat plates"])
-end
-
--- Prints the addon version and the exact WoW client version (GetBuildInfo). Meant to be pasted
--- into bug reports, so its own output always prints (not gated behind Addon.DEBUG or the verbose
--- setting) - but note the "version" command itself is only reachable via ChatCommandDebug below, which
--- IS gated behind Addon.DEBUG (only true in unpackaged/source builds, see its definition near the top of
--- this file) - so end users running a packaged release currently can't invoke it via /tptp version.
-local function PrintVersion()
-	local client_version, build, build_date, toc_version = GetBuildInfo()
-
-	Addon.Logging.Print("|cff89F559Threat Plates|r: Version " .. Addon.Meta("version"))
-	Addon.Logging.Print("  " .. "WoW client:", client_version, "(" .. "build", build .. ", " .. "Interface", toc_version .. ", " .. build_date .. ")")
-	Addon.Logging.Print("  " .. "Expansion Level:", Addon.GetExpansionLevel())
 end
 
 local function SearchDBForString(db, prefix, keyword)
@@ -108,18 +99,10 @@ end
 local function ChatCommandDebug(cmd_list)
 	local command = cmd_list[1]
 	
-	if command == "version" then
-		PrintVersion()
-	elseif command == "searchdb" then
+	if command == "searchdb" then
 		Addon.Logging.Print("|cff89F559Threat Plates|r: Searching settings:")
 		SearchDBForString(Addon.db.profile, "<Profile>", string.lower(cmd_list[2]))
 		SearchDBForString(Addon.db.global, "<Profile>", string.lower(cmd_list[2]))
-	elseif command == "unit" then
-		if UnitExists("target") then
-			Addon.Debug.PrintUnit("target")
-		elseif UnitExists("mouseover") then
-			Addon.Debug.PrintUnit("mouseover")
-		end
 	elseif command == "cache" then
 		Addon.Debug.PrintCaches()
 	elseif command == "debug" then
@@ -130,8 +113,6 @@ local function ChatCommandDebug(cmd_list)
 		local widget = Addon.Widgets.Widgets[component_name]
 		if widget then 
 			widget:PrintDebug(cmd_list[3])
-		elseif component_name == "WidgetHandler" then
-			Addon:DebugWidgetHandler()
 		elseif component_name == "EventService" then
 			Addon:PrintEventService()
 		elseif component_name == "Color" then 
@@ -141,14 +122,6 @@ local function ChatCommandDebug(cmd_list)
 		for k, v in pairs(Addon.db.profile.uniqueSettings) do
 			Addon.Logging.Debug("Style:", k, "=>", v.Trigger.Type, " - ", v.Trigger[v.Trigger.Type].Input or "nil" )
 		end
-	elseif command == "guid" then
-		local plate = C_NamePlate.GetNamePlateForUnit("target")
-		if not plate then return end
-
-		local guid = UnitGUID(plate.TPFrame.unit.unitid)
-		local _, _,  _, _, _, npc_id = strsplit("-", guid)
-
-		Addon.Logging.Debug(plate.TPFrame.unit.name, " => NPC-ID:", npc_id, "=>", guid)
 	-- elseif command == "event" then
 	-- 	Addon.Logging.Info("|cff89F559Threat Plates|r: Event publishing overview:")
 	-- 	Addon:PrintEventService()
@@ -169,21 +142,6 @@ local function ChatCommandDebug(cmd_list)
 		Addon.Logging.Debug("10.2.11 < 10.3.0-beta2:", Addon.CurrentVersionIsOlderThan("10.2.11", "10.3.0-beta2"))
 		Addon.Logging.Debug("10.3.0-beta2 < 9.3.0:", Addon.CurrentVersionIsOlderThan("10.3.0-beta2", "10.3.0"))
 		Addon.Logging.Debug("10.3.0-beta2 < 10.3.0-beta3:", Addon.CurrentVersionIsOlderThan("10.3.0-beta2", "10.3.0-beta3"))
-	elseif command == "reaction" then
-    local plate = C_NamePlate.GetNamePlateForUnit("target")
-    if not plate then return end
-    local unit = plate.TPFrame.unit
-
-		Addon.Logging.Debug("Name:", unit.name)
-		Addon.Logging.Debug("  Reaction:", unit.reaction)
-		Addon.Logging.Debug("    UnitReaction:", Addon.GetUnitReactionToPlayer("target"))
-    Addon.Logging.Debug("    UnitCanAttack = ", UnitCanAttack("target", "player"))
-    Addon.Logging.Debug("    UnitIsFriend = ", UnitIsFriend("target", "player"))
-		Addon.Logging.Debug("    UnitSelectionColor = ", UnitSelectionColor("target"))
-		Addon.Logging.Debug("    UnitIsPVP = ", UnitIsPVP("target"))
-		if not Addon.IS_CLASSIC and not Addon.IS_TBC_CLASSIC and not Addon.IS_WRATH_CLASSIC then
-			Addon.Logging.Debug("    UnitSelectionType = ", UnitSelectionType("target"))
-		end
 	elseif command == "auras" then
 		-- Temporary diagnostic: dumps the same aura fields ProcessAllUnitAuras() in AurasWidget.lua reads,
 		-- to check whether nameplateShowAll/nameplateShowPersonal are actually populated by the client.
@@ -232,22 +190,6 @@ local function ChatCommandDebug(cmd_list)
 					end
 				end
 			until continuation_token == nil
-		end
-	elseif command == "threat" then
-    local plate = C_NamePlate.GetNamePlateForUnit("target")
-    if not plate then return end
-    local unit = plate.TPFrame.unit
-
-		Addon.Logging.Info("    Player:", UnitDetailedThreatSituation("player", unit.unitid))
-    Addon.Logging.Info("    Pet:", UnitDetailedThreatSituation("pet", unit.unitid))
-    Addon.Logging.Info("    Combat State:", _G.UnitAffectingCombat("player"), "-", _G.UnitAffectingCombat("pet"))
-    Addon.Logging.Info("    ThreatLevel:", unit.ThreatLevel)
-    Addon.Logging.Info("    InCombat:", unit.InCombat)
-    Addon.Logging.Info("    Threat.ShowFeedback:", Addon.Threat.ShowFeedback(unit))
-    Addon.Logging.Info("    Style.GetThreatStyle:", Addon.Style.GetThreatStyle(unit))
-		local color = Addon.Color.GetThreatColor(unit)
-		if color then
-			Addon.Logging.Info("    GetThreatColor:", color.r, color.g, color.b)
 		end
 	elseif command == "role" then
 		local spec_roles = Addon.db.char.spec
@@ -340,6 +282,8 @@ function TidyPlatesThreat:ChatCommand(input)
 		Addon:OpenOptions()
 	elseif command == "help" then
 		PrintHelp()
+	elseif command == "diagnose" then
+		Addon.Debug.Diagnose(cmd_list[2], cmd_list[3])
 	elseif command == "legacy-custom-styles" then
 		Addon.RestoreLegacyCustomNameplates()
 	elseif command == "profile" then
