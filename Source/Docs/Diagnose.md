@@ -159,13 +159,16 @@ Uses `EventService.ForEachSubscription(func)`, which iterates over all subscript
   (automatic detection) or the role set for it (manual).
 - Off-tank cache: number of cached tanks differs from the tanks of the group (main tank or role TANK, as in
   `RebuildOffTankCache`) [GH-796].
-- In combat with the threat system enabled: the stored threat level of hostile NPC plates differs from the level
+- In combat: the stored threat level of hostile NPC plates differs from the level
   expected from `UnitThreatSituation` and the off-tanks (as in `UpdateThreatStatus`) [GH-589, GH-617, GH-707].
   A stored `OFFTANK` is accepted where guardians can be off-tanks (detected by the mob's target, which the
   diagnosis does not replicate).
 - Information: threat settings, role, roles set for the specializations (manual role detection), off-tank and
   pet units, and for the target `UnitDetailedThreatSituation` of the player and pet, combat state, threat level,
-  whether threat feedback is shown, threat style and threat color.
+  whether threat feedback is shown, threat style and threat color. `aggro` lists the player, group members and pets
+  with `UnitThreatSituation(<unit>, <target>) >= 2`, group members with their tank assignment. In combat also the
+  number of nameplates whose threat level was compared or skipped, as "No problems found" means nothing if none was
+  compared.
 
 ### `profile` - Profiles (R)
 

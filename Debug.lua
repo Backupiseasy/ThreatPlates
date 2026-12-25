@@ -213,6 +213,20 @@ local function HasNoPosition(tp_frame, anchoring)
 	return not ok or left == nil
 end
 
+-- On clients with Midnight's API, a protected Blizzard unit frame is not hidden, but detached from the nameplate
+-- (SetParent(nil) and no anchors, see SetShownBlizzardPlate). It's not drawn then, although it still counts as visible.
+local function IsBlizzardPlateVisible(unit_frame)
+	return unit_frame:IsVisible() and unit_frame:GetParent() ~= nil
+end
+
+-- Returns whether both units are the same, or nil if that is secret. Addon.UnitIsUnit returns false then, which would
+-- be reported as a deviation.
+local function CompareUnits(unitid, other_unitid)
+	local result = UnitIsUnit(unitid, other_unitid)
+	if IsSecretValueTP(result) then return nil end
+	return (result and true) or false
+end
+
 local function GetPlateUnit(plate)
 	return plate.namePlateUnitToken or (plate.UnitFrame and plate.UnitFrame.unit)
 end
@@ -243,14 +257,17 @@ local UNIT_META_FLAGS = {
 }
 
 -- Returns whether the unit is currently casting or channeling a spell that Threat Plates shows a castbar for
--- (no trade skill). Returns nil if that cannot be determined (secret trade skill flag).
-local function UnitIsCasting(unitid)
+-- (no trade skill). Returns nil if that cannot be determined: secret trade skill flag, or a channeled spell on Classic
+-- Era that WoW does not report, but Threat Plates shows a castbar for (see UnitChannelInfo in Nameplate.lua).
+local function UnitIsCasting(unitid, unit)
 	local name, _, _, _, _, is_trade_skill = UnitCastingInfo(unitid)
 	if name then
 		if IsSecretValueTP(is_trade_skill) then return nil end
 		return not is_trade_skill
 	end
-	return (UnitChannelInfo(unitid) and true) or false
+	if UnitChannelInfo(unitid) then return true end
+	if unit.ChannelEventSpellID then return nil end
+	return false
 end
 
 -- Compares Threat Plates' data of an active nameplate with the unit's current data. Deviations mean that an update
@@ -281,7 +298,8 @@ local function AddUnitDataDeviations(deviations, tp_frame, unitid)
 	local wrong_flags = {}
 	for _, meta_flag in ipairs(UNIT_META_FLAGS) do
 		local value = unit[meta_flag[1]]
-		if not IsSecretValueTP(value) and value ~= nil and (value == true) ~= Addon.UnitIsUnit(meta_flag[2], unitid) then
+		local is_meta_unit = CompareUnits(meta_flag[2], unitid)
+		if not IsSecretValueTP(value) and value ~= nil and is_meta_unit ~= nil and (value == true) ~= is_meta_unit then
 			wrong_flags[#wrong_flags + 1] = meta_flag[1] .. "=" .. tostring(value)
 		end
 	end
@@ -294,10 +312,13 @@ local function AddUnitDataDeviations(deviations, tp_frame, unitid)
 	local castbar = tp_frame.visual and tp_frame.visual.Castbar
 	if castbar and db and (db.settings.castbar.show or db.settings.castbar.ShowInHeadlineView) and tp_frame:IsShown() and
 		not IsSecretValueTP(unit.isCasting) then
-		local is_casting = UnitIsCasting(unitid)
+		local is_casting = UnitIsCasting(unitid, unit)
+		-- Casts are ignored if the nameplate's style has no castbar (e.g., in headline view)
+		local castbar_style = tp_frame.style and tp_frame.style.castbar
+		local style_shows_castbar = (castbar_style and castbar_style.show) or unit.CustomStyleCast
 		if is_casting == false and unit.isCasting then
 			AddDeviation(deviations, "C", "TP castbar for a cast that has ended")
-		elseif is_casting and not unit.isCasting then
+		elseif is_casting and not unit.isCasting and style_shows_castbar then
 			AddDeviation(deviations, "S", "cast without TP castbar")
 		end
 	end
@@ -353,7 +374,7 @@ local function GetPlateDeviations(plate)
 	end
 
 	if unit_frame and not unit_frame:IsForbidden() and plate:IsVisible() then
-		local blizzard_visible = unit_frame:IsVisible()
+		local blizzard_visible = IsBlizzardPlateVisible(unit_frame)
 		if tp_expected and blizzard_visible then
 			AddDeviation(deviations, "B", "Blizzard visible")
 		elseif not tp_expected and not blizzard_visible then
@@ -419,7 +440,7 @@ local function PrintPlateDiagnosis(plate, prefix)
 	elseif unit_frame:IsForbidden() then
 		info[#info + 1] = "Blizzard: forbidden"
 	else
-		info[#info + 1] = "Blizzard: visible=" .. tostring(unit_frame:IsVisible()) .. ", TP=" .. tostring(unit_frame.ThreatPlates ~= nil)
+		info[#info + 1] = "Blizzard: visible=" .. tostring(IsBlizzardPlateVisible(unit_frame)) .. ", TP=" .. tostring(unit_frame.ThreatPlates ~= nil)
 	end
 
 	if ignored then
@@ -898,7 +919,7 @@ local function CheckHighlight(result, meta_unitid, highlight_frame)
 
 	local tp_frame = highlight_frame:GetParent()
 	local unit = tp_frame and tp_frame.unit
-	if not (unit and tp_frame.Active and Addon.UnitIsUnit(meta_unitid, unit.unitid)) then
+	if not (unit and tp_frame.Active and unit.unitid) or CompareUnits(meta_unitid, unit.unitid) == false then
 		result:Finding("Highlight of " .. meta_unitid .. " shown on " .. GetFrameUnitText(tp_frame))
 	end
 end
@@ -954,15 +975,17 @@ local function CheckNameplates(result)
 	result:Info("Nameplates: " .. #plates .. " - deviating from the expected state: " .. deviating)
 	AddTargetUnitInfo(result)
 
+	-- Nameplates that are not active are also registered if Blizzard's nameplate is shown for the unit. Nameplates that
+	-- should be active, but are not, are already reported as deviation.
 	for unitid, tp_frame in pairs(Addon.PlatesByUnit) do
-		if not tp_frame.Active or tp_frame.unit.unitid ~= unitid then
+		if tp_frame.unit.unitid ~= unitid then
 			result:Finding("Unit " .. unitid .. " registered for " .. GetFrameUnitText(tp_frame))
 		end
 	end
 
 	for guid, plate in pairs(Addon.PlatesByGUID) do
 		local tp_frame = plate.TPFrame
-		local plate_guid = tp_frame and tp_frame.Active and tp_frame.unit.guid
+		local plate_guid = tp_frame and tp_frame.unit.guid
 		if not plate_guid or DiffersAndComparable(plate_guid, guid) then
 			result:Finding("GUID registered for " .. GetFrameUnitText(tp_frame) .. ", which shows another unit")
 		end
@@ -972,7 +995,7 @@ local function CheckNameplates(result)
 		local reference = Addon.PlatesByMetaUnit[meta_unitid]
 		local ok, plate = pcall(C_NamePlate.GetNamePlateForUnit, meta_unitid)
 		local tp_frame = ok and plate and plate.TPFrame
-		if reference and reference.Active and not Addon.UnitIsUnit(meta_unitid, reference.unit.unitid) then
+		if reference and reference.Active and CompareUnits(meta_unitid, reference.unit.unitid) == false then
 			result:Finding("Reference to " .. meta_unitid .. " is " .. GetFrameUnitText(reference) .. ", which shows another unit")
 		elseif tp_frame and tp_frame.Active and reference ~= tp_frame and meta_unitid ~= "mouseover" then
 			result:Finding("No reference to the nameplate of " .. meta_unitid .. ", " .. GetFrameUnitText(tp_frame))
@@ -988,8 +1011,10 @@ local function CheckNameplates(result)
 		CheckHighlight(result, "focus", focus_frame)
 	end
 
+	-- Widgets stay active for a unit whose Blizzard nameplate is shown (the Threat Plates frame is hidden then), so only
+	-- nameplates without a unit are checked
 	for _, tp_frame in pairs(Addon.PlatesCreated) do
-		if not tp_frame.Active then
+		if not tp_frame.unit.unitid then
 			for widget_name, widget_frame in pairs(tp_frame.widgets or {}) do
 				if widget_frame.Active then
 					result:Finding("Widget " .. widget_name .. " active on " .. GetFrameUnitText(tp_frame) .. ", which shows no unit")
@@ -1012,6 +1037,23 @@ local function IsWidgetEnabledInHandler(widget_handler, widget_name, widget)
 	return widget_handler.EnabledWidgets[widget_name] ~= nil
 end
 
+-- The script widget's IsEnabled also runs the users' IsEnabled scripts, so its condition is checked here instead
+local function IsWidgetEnabledInSettings(widget_name, widget)
+	if widget_name == "Script" then
+		return Addon.ActiveScriptTrigger and Addon.db.global.ScriptingIsEnabled
+	end
+	return widget:IsEnabled()
+end
+
+-- The combo points widget is disabled for specializations without combo points, but stays subscribed to these events
+-- to be enabled again after a specialization change (see ComboPointsWidget.lua)
+local COMBO_POINTS_SPEC_EVENTS = { ACTIVE_TALENT_GROUP_CHANGED = true, TRAIT_CONFIG_UPDATED = true }
+
+local function IsExpectedForDisabledWidget(subscriber_name, event, db)
+	return subscriber_name == "ComboPoints" and COMBO_POINTS_SPEC_EVENTS[event] and db and
+		(db.ComboPoints.ON or db.ComboPoints.ShowInHeadlineView)
+end
+
 local function GetSubscriberName(subscriber)
 	if type(subscriber) == "table" and type(subscriber.Name) == "string" then
 		return subscriber.Name
@@ -1021,7 +1063,7 @@ local function GetSubscriberName(subscriber)
 	return tostring(subscriber)
 end
 
-local function CheckWidgetsAndEvents(result)
+local function CheckWidgetsAndEvents(result, db)
 	local widget_handler = Addon.Widgets
 
 	local widget_names = {}
@@ -1039,7 +1081,7 @@ local function CheckWidgetsAndEvents(result)
 			enabled_widgets[#enabled_widgets + 1] = widget_name
 		end
 
-		local ok, enabled_in_settings = pcall(widget.IsEnabled, widget)
+		local ok, enabled_in_settings = pcall(IsWidgetEnabledInSettings, widget_name, widget)
 		if ok and (enabled_in_settings and true or false) ~= enabled then
 			result:Finding("Widget " .. widget_name .. " is " .. ((enabled and "enabled") or "disabled") ..
 				", but " .. ((enabled and "disabled") or "enabled") .. " in the settings")
@@ -1056,7 +1098,7 @@ local function CheckWidgetsAndEvents(result)
 			local events = events_of_enabled_widgets[subscriber_name] or {}
 			events[#events + 1] = event_text
 			events_of_enabled_widgets[subscriber_name] = events
-		elseif enabled_by_widget[subscriber] == false then
+		elseif enabled_by_widget[subscriber] == false and not IsExpectedForDisabledWidget(subscriber_name, event, db) then
 			local events = events_of_disabled_widgets[subscriber_name] or {}
 			events[#events + 1] = event_text
 			events_of_disabled_widgets[subscriber_name] = events
@@ -1129,40 +1171,80 @@ local function CheckCVars(result, db)
 	result:Info("CVars changed by Threat Plates: " .. JoinOrNone(backup))
 end
 
--- Threat and roles: the player's role, the off-tank cache and the threat level of nameplates in combat. A missed
--- update leaves nameplates in the wrong threat color [GH-589, GH-617, GH-707, GH-737, GH-796].
-local function CountGroupTanks()
-	local count = 0
-
-	local function CountGroupMember(unitid)
-		if UnitExists(unitid) then
-			local role = UnitGroupRolesAssigned(unitid)
-			if GetPartyAssignment("MAINTANK", unitid) or (not IsSecretValueTP(role) and role == "TANK") then
-				count = count + 1
-			end
-		end
-	end
-
+-- Calls func(unitid, pet_unitid) for all group members except the player
+local function ForEachGroupMember(func)
 	if IsInRaid() then
 		for i = 1, GetNumGroupMembers() do
 			if not Addon.UnitIsUnit("raid" .. i, "player") then
-				CountGroupMember("raid" .. i)
+				func("raid" .. i, "raidpet" .. i)
 			end
 		end
 	else
 		for i = 1, GetNumSubgroupMembers() do
-			CountGroupMember("party" .. i)
+			func("party" .. i, "partypet" .. i)
 		end
 	end
+end
 
+-- Returns true if the group member is a tank by assignment (main tank or role TANK, as in RebuildOffTankCache)
+local function IsGroupTank(unitid)
+	local role = UnitGroupRolesAssigned(unitid)
+	return (GetPartyAssignment("MAINTANK", unitid) or (not IsSecretValueTP(role) and role == "TANK")) and true or false
+end
+
+-- Threat and roles: the player's role, the off-tank cache and the threat level of nameplates in combat. A missed
+-- update leaves nameplates in the wrong threat color [GH-589, GH-617, GH-707, GH-737, GH-796].
+local function CountGroupTanks()
+	local count = 0
+	ForEachGroupMember(function(unitid)
+		if UnitExists(unitid) and IsGroupTank(unitid) then
+			count = count + 1
+		end
+	end)
 	return count
 end
 
+-- Returns which units of the group (player, group members and all pets) have aggro on the unit as text. Units whose
+-- threat situation is secret are listed separately, as it is not known if they have aggro.
+local function GetAggroText(unitid)
+	local aggro_units, secret_units = {}, {}
+
+	local function CheckUnit(group_unitid, description)
+		local threat_status = UnitThreatSituation(group_unitid, unitid)
+		if IsSecretValueTP(threat_status) then
+			secret_units[#secret_units + 1] = group_unitid
+		elseif threat_status and threat_status >= 2 then
+			aggro_units[#aggro_units + 1] = group_unitid .. description
+		end
+	end
+
+	CheckUnit("player", "")
+	CheckUnit("pet", "")
+	ForEachGroupMember(function(member_unitid, pet_unitid)
+		CheckUnit(member_unitid, (IsGroupTank(member_unitid) and " (tank)") or " (no tank)")
+		CheckUnit(pet_unitid, "")
+	end)
+
+	local text = (#aggro_units > 0 and table.concat(aggro_units, ", ")) or "nobody in the group"
+	-- The client only knows the threat of other units if the player is on the unit's threat list
+	if #aggro_units == 0 and #secret_units == 0 and UnitThreatSituation("player", unitid) == nil then
+		text = "unknown (player not on the threat list)"
+	end
+	if #secret_units > 0 then
+		text = text .. " - unknown (secret): " .. table.concat(secret_units, ", ")
+	end
+	return text
+end
+
 -- Returns the threat level expected from the unit's threat situation (see UpdateThreatStatus in Threat.lua), or nil
--- if the player is not on the unit's threat table or the threat situation is secret
+-- and the reason ("secret" or "no threat") if the threat situation is secret or the player is not on the unit's threat table
 local function GetExpectedThreatLevel(unitid, threat_db, role)
 	local threat_status = UnitThreatSituation("player", unitid)
-	if threat_status == nil or IsSecretValueTP(threat_status) then return end
+	if IsSecretValueTP(threat_status) then
+		return nil, "secret"
+	elseif threat_status == nil then
+		return nil, "no threat"
+	end
 
 	if threat_status < 2 and threat_db.toggle.OffTank and role == "tank" then
 		local tank_units, pet_units = Addon.Threat.GetOffTankUnits()
@@ -1194,6 +1276,7 @@ local function AddTargetThreatInfo(result)
 		threat_text = threat_text .. " - of pet: " .. GetResultsText(UnitDetailedThreatSituation, "pet", unit.unitid)
 	end
 	result:Info(threat_text)
+	result:Info("  aggro: " .. GetAggroText(unit.unitid))
 
 	local ok, color = pcall(Addon.Color.GetThreatColor, unit)
 	local color_text = (not ok and "error") or (type(color) == "table" and GetResultsText(function() return color.r, color.g, color.b end)) or "none"
@@ -1205,7 +1288,9 @@ end
 local function CheckThreat(result, db)
 	local threat_db = db.threat
 	local role = Addon.GetPlayerRole()
-	result:Info("Threat system: " .. tostring(threat_db.ON) .. " - role: " .. tostring(role) ..
+	result:Info("Threat shown by: healthbar color=" .. tostring(threat_db.useHPColor) .. ", scale=" .. tostring(threat_db.useScale) ..
+		", transparency=" .. tostring(threat_db.useAlpha) .. ", art=" .. tostring(threat_db.art.ON))
+	result:Info("Role: " .. tostring(role) ..
 		" (automatic detection: " .. tostring(db.optionRoleDetectionAutomatic) .. ") - off-tanks: " .. tostring(threat_db.toggle.OffTank) ..
 		" - pets as off-tanks: " .. tostring(threat_db.toggle.OffTankPets) .. " - threat table: " .. tostring(threat_db.UseThreatTable or Addon.HAS_MIDNIGHT_API))
 
@@ -1247,23 +1332,35 @@ local function CheckThreat(result, db)
 
 	AddTargetThreatInfo(result)
 
-	if not (threat_db.ON and InCombatLockdown()) then
-		result:Info("Threat levels of nameplates are only checked in combat with the threat system enabled.")
+	-- The threat level is determined independently of the options for showing it
+	if not InCombatLockdown() then
+		result:Info("Threat levels of nameplates are only checked in combat.")
 		return
 	end
 
 	-- Guardians tanking a mob are only detected on clients without Midnight's API, by the mob's target (see Threat.lua)
 	local guardians_as_off_tanks = threat_db.toggle.OffTankPets and not Addon.HAS_MIDNIGHT_API
+	-- Without the number of compared units, "No problems found" would also be shown if nothing could be compared
+	local no_of_compared, no_of_secret, no_of_no_threat = 0, 0, 0
 	for unitid, tp_frame in Addon:GetActiveThreatPlates() do
 		local unit = tp_frame.unit
-		if unit.reaction ~= "FRIENDLY" and unit.type ~= "PLAYER" and not IsSecretValueTP(unit.ThreatLevel) then
-			local expected_level = GetExpectedThreatLevel(unitid, threat_db, role)
-			if expected_level and expected_level ~= unit.ThreatLevel and not (unit.ThreatLevel == "OFFTANK" and guardians_as_off_tanks) then
-				result:Finding(GetFrameUnitText(tp_frame) .. ": threat level is " .. tostring(unit.ThreatLevel) .. ", but " .. expected_level ..
-					" from the threat situation (update missed?)")
+		if unit.reaction ~= "FRIENDLY" and unit.type ~= "PLAYER" then
+			local expected_level, reason = GetExpectedThreatLevel(unitid, threat_db, role)
+			if reason == "secret" or IsSecretValueTP(unit.ThreatLevel) then
+				no_of_secret = no_of_secret + 1
+			elseif reason == "no threat" then
+				no_of_no_threat = no_of_no_threat + 1
+			else
+				no_of_compared = no_of_compared + 1
+				if expected_level ~= unit.ThreatLevel and not (unit.ThreatLevel == "OFFTANK" and guardians_as_off_tanks) then
+					result:Finding(GetFrameUnitText(tp_frame) .. ": threat level is " .. tostring(unit.ThreatLevel) .. ", but " ..
+						tostring(expected_level) .. " from the threat situation (update missed?)")
+				end
 			end
 		end
 	end
+	result:Info("Threat levels of nameplates: " .. no_of_compared .. " compared, " .. no_of_secret .. " skipped (secret), " ..
+		no_of_no_threat .. " skipped (player not on the threat list)")
 end
 
 -- Profiles: with spec profiles, the profile must match the current specialization. It was only switched after
@@ -1324,8 +1421,9 @@ local function CheckFont(result, font, path)
 	end
 end
 
--- AceDB's profile table only contains changed values, defaults are looked up via metatables. So the keys of the
--- defaults are traversed as well, the values are always read from the profile.
+-- The keys of the defaults are traversed as well, the values are always read from the profile. AceDB copies defaults to
+-- the profile table, but tables with a "*" or "**" default (uniqueSettings) create an entry for every unknown key that
+-- is read. So font settings must be detected with rawget.
 local function CheckFontSettings(result, settings, defaults, path, depth)
 	local keys = {}
 	for key in pairs(settings) do keys[key] = true end
@@ -1338,7 +1436,7 @@ local function CheckFontSettings(result, settings, defaults, path, depth)
 		if type(value) == "table" and depth < 15 then
 			local value_path = path .. "." .. tostring(key)
 			local value_defaults = type(defaults) == "table" and type(defaults[key]) == "table" and defaults[key] or nil
-			if value.Typeface ~= nil then
+			if rawget(value, "Typeface") ~= nil then
 				CheckFont(result, value, value_path)
 			end
 			CheckFontSettings(result, value, value_defaults, value_path, depth + 1)
@@ -1581,7 +1679,7 @@ local function GetNameplatesCode(plates)
 			tp_visible = tp_visible + ((tp_frame:IsVisible() and 1) or 0)
 			not_anchored = not_anchored + ((GetAnchoring(tp_frame, unit_frame) == "false" and 1) or 0)
 		end
-		if unit_frame and not unit_frame:IsForbidden() and unit_frame:IsVisible() then
+		if unit_frame and not unit_frame:IsForbidden() and IsBlizzardPlateVisible(unit_frame) then
 			blizzard_visible = blizzard_visible + 1
 		end
 	end
