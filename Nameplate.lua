@@ -1884,8 +1884,13 @@ local function PlayerTargetChanged(target_unitid)
   if tp_frame then
     PlatesByMetaUnit[target_unitid] = tp_frame
 
-    if tp_frame.Active then
+    -- Also update nameplates that are not active (Blizzard's nameplate is shown), as they can be activated later by a
+    -- settings change without a target change. Nameplates ignored by Threat Plates have no unit data.
+    if tp_frame.unit.unitid then
       SetUnitAttributeTarget(tp_frame.unit)
+    end
+
+    if tp_frame.Active then
       StyleModule.Update(tp_frame)
       PublishEvent("TargetGained", tp_frame)
     end
