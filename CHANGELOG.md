@@ -5,3 +5,4 @@
 * Fixed a bug where target highlighting, scale and transparency were not applied to the current target after switching from Blizzard's nameplates to Threat Plates.
 * Hopefully fixed a bug where the previous focus kept its focus color or got the focus highlight back after changing or clearing the focus, if its nameplate was not shown the whole time (e.g., because the unit was out of range).
 * Hopefully fixed a bug where focus highlight and color were not applied to the current focus after switching from Blizzard's nameplates to Threat Plates.
+* Fixed a bug where the combo points widget did not show Arcane Charges after switching to the Arcane specialization, if the mage had logged in with another specialization.

@@ -1010,6 +1010,12 @@ function Widget:IsEnabled()
   -- Sets PowerType to nil if the current spec does not support combo points
   self:DetermineUnitPower()
 
+  -- UpdateSettings is not called if the current spec does not support combo points, so remember the spec here. Otherwise,
+  -- ACTIVE_TALENT_GROUP_CHANGED does not detect a switch to the first spec after login (ActiveSpec is initialized with 1).
+  if not self.PowerType and Addon.ExpansionIsAtLeastMists then
+    ActiveSpec = GetSpecialization()
+  end
+
   return self.PowerType ~= nil
 end
 
