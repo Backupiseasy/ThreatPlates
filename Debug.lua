@@ -130,6 +130,38 @@ Addon.Debug.PrintCaches = function()
 	end
 end
 
+-- Lines of the diagnosis if it is shown in a window (/tptp diagnose window), nil if it is printed to the chat
+local OutputLines
+
+-- Adds a line to the output for the window. Color codes are removed, as they would be part of the copied text.
+local function AddOutputLine(prefix, ...)
+	local texts = {}
+	for i = 1, select("#", ...) do
+		local value = select(i, ...)
+		texts[i] = (IsSecretValueTP(value) and "secret") or tostring(value)
+	end
+
+	-- "||" is an escaped "|" and not the start of a color code
+	local text = table.concat(texts, " "):gsub("||", "\001"):gsub("|c%x%x%x%x%x%x%x%x", ""):gsub("|r", ""):gsub("\001", "||")
+	OutputLines[#OutputLines + 1] = prefix .. text
+end
+
+local function PrintLine(...)
+	if OutputLines then
+		AddOutputLine("", ...)
+	else
+		Addon.Logging.Print(...)
+	end
+end
+
+local function PrintWarning(...)
+	if OutputLines then
+		AddOutputLine("WARNING: ", ...)
+	else
+		Addon.Logging.Warning(...)
+	end
+end
+
 -- Prints the addon version and the exact WoW client version (GetBuildInfo). Meant to be pasted
 -- into bug reports, so its own output always prints (not gated behind Addon.DEBUG or the verbose
 -- setting) - but note the "version" command itself is only reachable via ChatCommandDebug in Commands.lua, which
@@ -138,9 +170,9 @@ end
 local function PrintVersion()
 	local client_version, build, build_date, toc_version = GetBuildInfo()
 
-	Addon.Logging.Print("|cff89F559Threat Plates|r: Version " .. Addon.Meta("version"))
-	Addon.Logging.Print("  " .. "WoW client:", client_version, "(" .. "build", build .. ", " .. "Interface", toc_version .. ", " .. build_date .. ")")
-	Addon.Logging.Print("  " .. "Expansion Level:", Addon.GetExpansionLevel())
+	PrintLine("|cff89F559Threat Plates|r: Version " .. Addon.Meta("version"))
+	PrintLine("  " .. "WoW client:", client_version, "(" .. "build", build .. ", " .. "Interface", toc_version .. ", " .. build_date .. ")")
+	PrintLine("  " .. "Expansion Level:", Addon.GetExpansionLevel())
 end
 
 ---------------------------------------------------------------------------------------------------
@@ -449,7 +481,7 @@ local function PrintPlateDiagnosis(plate, prefix)
 		info[#info + 1] = "DEVIATION: " .. table.concat(deviations, ", ")
 	end
 
-	Addon.Logging.Print(table.concat(info, " | "))
+	PrintLine(table.concat(info, " | "))
 end
 
 -- Returns "cvar=value", or nil if the CVar does not exist on this client
@@ -459,7 +491,7 @@ local function DiagnoseCVar(cvar)
 end
 
 local function PrintSection(title)
-	Addon.Logging.Print("----- " .. title .. " -----")
+	PrintLine("----- " .. title .. " -----")
 end
 
 -- Returns why nameplates of the unit type are hidden, or nil if they are shown: a code for the diagnosis code, the
@@ -490,14 +522,14 @@ local function PrintVisibilityDiagnosis(db)
 	local visibility = db.Visibility
 
 	PrintSection("Visibility")
-	Addon.Logging.Print("WoW: " .. table.concat({
+	PrintLine("WoW: " .. table.concat({
 		DiagnoseCVar("nameplateShowAll") or "nameplateShowAll=n/a",
 		DiagnoseCVar("nameplateShowEnemies") or "nameplateShowEnemies=n/a",
 		DiagnoseCVar("nameplateShowFriendlyPlayers") or "nameplateShowFriendlyPlayers=n/a",
 		DiagnoseCVar("nameplateShowFriendlyNpcs") or "nameplateShowFriendlyNpcs=n/a",
 	}, ", "))
 	if GetCVar("nameplateShowAll") == "0" then
-		Addon.Logging.Print("Nameplates are only shown in combat (nameplateShowAll=0).")
+		PrintLine("Nameplates are only shown in combat (nameplateShowAll=0).")
 	end
 
 	local reasons, reason_numbers, reason_details = {}, {}, {}
@@ -539,11 +571,11 @@ local function PrintVisibilityDiagnosis(db)
 		else
 			text = "shown: " .. table.concat(shown, ", ") .. " - hidden: " .. table.concat(hidden, ", ")
 		end
-		Addon.Logging.Print(reaction .. ": " .. text)
+		PrintLine(reaction .. ": " .. text)
 	end
 	for number, reason in ipairs(reasons) do
 		local details = reason_details[number]
-		Addon.Logging.Print("  [" .. number .. "] " .. reason .. ((#details > 0 and (": " .. table.concat(details, ", "))) or ""))
+		PrintLine("  [" .. number .. "] " .. reason .. ((#details > 0 and (": " .. table.concat(details, ", "))) or ""))
 	end
 
 	local hide_options = {}
@@ -552,15 +584,15 @@ local function PrintVisibilityDiagnosis(db)
 			hide_options[#hide_options + 1] = option
 		end
 	end
-	Addon.Logging.Print("Hidden by option: " .. ((#hide_options > 0 and table.concat(hide_options, ", ")) or "none"))
+	PrintLine("Hidden by option: " .. ((#hide_options > 0 and table.concat(hide_options, ", ")) or "none"))
 
 	if db.ShowFriendlyBlizzardNameplates or db.ShowEnemyBlizzardNameplates then
-		Addon.Logging.Print("Blizzard's nameplates instead of Threat Plates: friendly=" .. tostring(db.ShowFriendlyBlizzardNameplates) ..
+		PrintLine("Blizzard's nameplates instead of Threat Plates: friendly=" .. tostring(db.ShowFriendlyBlizzardNameplates) ..
 			", enemy=" .. tostring(db.ShowEnemyBlizzardNameplates))
 	end
 
 	local automation = db.Automation
-	Addon.Logging.Print("Automation: friendly=" .. tostring(automation.FriendlyUnits) .. ", enemy=" .. tostring(automation.EnemyUnits) ..
+	PrintLine("Automation: friendly=" .. tostring(automation.FriendlyUnits) .. ", enemy=" .. tostring(automation.EnemyUnits) ..
 		", show friendly in instances=" .. tostring(automation.ShowFriendlyUnitsInInstances) ..
 		", hide friendly in instances=" .. tostring(automation.HideFriendlyUnitsInInstances))
 end
@@ -619,17 +651,17 @@ local function PrintLuaErrorDiagnosis()
 	local state, errors, occurrences = GetLuaErrorState()
 	if state == "BugGrabber" then
 		if not errors then
-			Addon.Logging.Print("Caught by !BugGrabber - errors of Threat Plates: unknown")
+			PrintLine("Caught by !BugGrabber - errors of Threat Plates: unknown")
 		elseif errors == 0 then
-			Addon.Logging.Print("Caught by !BugGrabber - errors of Threat Plates in this session: none")
+			PrintLine("Caught by !BugGrabber - errors of Threat Plates in this session: none")
 		else
-			Addon.Logging.Warning("Errors of Threat Plates in this session: " .. errors .. " (occurred " .. occurrences ..
+			PrintWarning("Errors of Threat Plates in this session: " .. errors .. " (occurred " .. occurrences ..
 				" times). Please post them (e.g., from BugSack) with your bug report.")
 		end
 	elseif state == "ScriptErrors" then
-		Addon.Logging.Print("Shown by WoW (scriptErrors=1)")
+		PrintLine("Shown by WoW (scriptErrors=1)")
 	else
-		Addon.Logging.Warning("Lua errors are not shown. Install BugSack and !BugGrabber or enable them with \"/console scriptErrors 1\" and reload the UI, then check for errors.")
+		PrintWarning("Lua errors are not shown. Install BugSack and !BugGrabber or enable them with \"/console scriptErrors 1\" and reload the UI, then check for errors.")
 	end
 end
 
@@ -1520,15 +1552,15 @@ local function PrintCheckDetails(check, result)
 	PrintSection(check.Title)
 	for _, line in ipairs(result.Lines) do
 		if line[2] then
-			Addon.Logging.Warning(line[1])
+			PrintWarning(line[1])
 		else
-			Addon.Logging.Print(line[1])
+			PrintLine(line[1])
 		end
 	end
 	if result.Error then
-		Addon.Logging.Warning("Check failed: " .. result.Error)
+		PrintWarning("Check failed: " .. result.Error)
 	elseif #result.Findings == 0 then
-		Addon.Logging.Print("No problems found.")
+		PrintLine("No problems found.")
 	end
 end
 
@@ -1537,11 +1569,11 @@ local function PrintCheckSummary(results)
 	for i, check in ipairs(DIAGNOSE_CHECKS) do
 		local result = results[i]
 		if result.Error then
-			Addon.Logging.Warning(check.Title .. ": check failed - details: /tptp diagnose " .. check.Key)
+			PrintWarning(check.Title .. ": check failed - details: /tptp diagnose " .. check.Key)
 		elseif #result.Findings > 0 then
-			Addon.Logging.Warning(check.Title .. ": " .. #result.Findings .. " problem(s) - details: /tptp diagnose " .. check.Key)
+			PrintWarning(check.Title .. ": " .. #result.Findings .. " problem(s) - details: /tptp diagnose " .. check.Key)
 		else
-			Addon.Logging.Print(check.Title .. ": OK")
+			PrintLine(check.Title .. ": OK")
 		end
 	end
 end
@@ -1763,14 +1795,14 @@ local function PrintNameplateDiagnosis()
 	PrintSection("General")
 	local db = Addon.db and Addon.db.profile
 	local _, instance_type = IsInInstance()
-	Addon.Logging.Print("Addon enabled:", tostring(TidyPlatesThreat:IsEnabled()), "- Instance:", tostring(instance_type),
+	PrintLine("Addon enabled:", tostring(TidyPlatesThreat:IsEnabled()), "- Instance:", tostring(instance_type),
 		"- Combat:", tostring(InCombatLockdown()))
 
 	local cvar_values = {}
 	for _, cvar in ipairs(DIAGNOSE_CVARS) do
 		cvar_values[#cvar_values + 1] = DiagnoseCVar(cvar) or (cvar .. "=n/a")
 	end
-	Addon.Logging.Print("CVars:", table.concat(cvar_values, ", "))
+	PrintLine("CVars:", table.concat(cvar_values, ", "))
 
 	local other_addons = {}
 	for _, other_addon in ipairs(DIAGNOSE_OTHER_ADDONS) do
@@ -1778,19 +1810,19 @@ local function PrintNameplateDiagnosis()
 			other_addons[#other_addons + 1] = other_addon[1]
 		end
 	end
-	Addon.Logging.Print("Other addons:", (#other_addons > 0 and table.concat(other_addons, ", ")) or "none")
+	PrintLine("Other addons:", (#other_addons > 0 and table.concat(other_addons, ", ")) or "none")
 
 	if db then
 		PrintVisibilityDiagnosis(db)
 	else
 		PrintSection("Visibility")
-		Addon.Logging.Print("Settings: not loaded")
+		PrintLine("Settings: not loaded")
 	end
 
 	PrintSection("Nameplates")
 	local plates = C_NamePlate.GetNamePlates()
 	local target_plate = C_NamePlate.GetNamePlateForUnit("target")
-	Addon.Logging.Print("Nameplates:", #plates, "- Target:", tostring(UnitExists("target")), "- Target has nameplate:", tostring(target_plate ~= nil),
+	PrintLine("Nameplates:", #plates, "- Target:", tostring(UnitExists("target")), "- Target has nameplate:", tostring(target_plate ~= nil),
 		"- Deviating (marked with !):", CountDeviatingPlates(plates))
 
 	if target_plate then
@@ -1814,7 +1846,7 @@ local function PrintDiagnoseUsage()
 	for _, check in ipairs(DIAGNOSE_CHECKS) do
 		keys[#keys + 1] = check.Key
 	end
-	Addon.Logging.Print("Usage: /tptp diagnose [code | all | " .. table.concat(keys, " | ") .. "]")
+	PrintLine("Usage: /tptp diagnose [window] [code | all | " .. table.concat(keys, " | ") .. "]")
 end
 
 -- /tptp diagnose code: shows only the diagnosis code, in a dialog to copy it
@@ -1828,28 +1860,112 @@ local function ShowDiagnosisCode()
 	StaticPopup_Show("ThreatPlatesDiagnosisCode", nil, nil, code)
 end
 
+-- Window with the text of the diagnosis. It is created once and kept (not released to AceGUI's widget pool), so that
+-- its frame can be registered to be closed with Escape.
+local DiagnosisWindow
 
--- /tptp diagnose [code | all | <key of a check>]: without option, the nameplate diagnosis with a summary of all checks;
--- all adds the details of all checks; the key of a check shows only its details
-Debug.Diagnose = function(option)
-	option = option and option:lower()
-	if option == "code" then
-		ShowDiagnosisCode()
-	elseif option == nil then
+local function ShowDiagnosisWindow(text)
+	if not DiagnosisWindow then
+		local AceGUI = LibStub("AceGUI-3.0")
+
+		local window = AceGUI:Create("Frame")
+		window:SetTitle("Threat Plates Diagnosis")
+		window:SetLayout("Fill")
+		-- Hide the empty status bar. This does not affect other addons, as the window is never released to the pool.
+		window.statustext:GetParent():Hide()
+
+		local edit_box = AceGUI:Create("MultiLineEditBox")
+		edit_box:SetLabel("")
+		edit_box:DisableButton(true)
+		edit_box:SetMaxLetters(0)
+		window:AddChild(edit_box)
+
+		-- The text can only be selected and copied, so undo changes by the user
+		edit_box:SetCallback("OnTextChanged", function()
+			edit_box:SetText(window.DiagnosisText)
+		end)
+		-- Otherwise, the hidden edit box would still have the keyboard focus when the window is shown again
+		window:SetCallback("OnClose", function()
+			edit_box:ClearFocus()
+		end)
+
+		_G["ThreatPlatesDiagnosisWindow"] = window.frame
+		tinsert(UISpecialFrames, "ThreatPlatesDiagnosisWindow")
+
+		window.EditBox = edit_box
+		DiagnosisWindow = window
+	end
+
+	DiagnosisWindow.DiagnosisText = text
+	DiagnosisWindow.EditBox:SetText(text)
+	-- The edit box does not get the keyboard focus here, as this would block the player's controls (e.g., in combat)
+	DiagnosisWindow:Show()
+end
+
+-- Option (lower case): nil, all, or the key of a check. Returns false if the option is unknown.
+local function PrintDiagnosis(option)
+	if option == nil then
 		PrintNameplateDiagnosis()
+		return true
 	elseif option == "all" then
 		local check_results = PrintNameplateDiagnosis()
 		for i, check in ipairs(DIAGNOSE_CHECKS) do
 			PrintCheckDetails(check, check_results[i])
 		end
-	else
-		for _, check in ipairs(DIAGNOSE_CHECKS) do
-			if check.Key == option then
-				PrintVersion()
-				PrintCheckDetails(check, RunCheck(check))
-				return
-			end
+		return true
+	end
+
+	for _, check in ipairs(DIAGNOSE_CHECKS) do
+		if check.Key == option then
+			PrintVersion()
+			PrintCheckDetails(check, RunCheck(check))
+			return true
 		end
+	end
+	return false
+end
+
+-- Collects the output of the diagnosis and shows it in a window
+local function PrintDiagnosisToWindow(option)
+	OutputLines = {}
+	-- After an error, the output must go to the chat again and the lines collected so far are still useful
+	local ok, result = pcall(PrintDiagnosis, option)
+	if not ok then
+		PrintWarning("Diagnosis failed: " .. EscapeText(result))
+	end
+	local lines = OutputLines
+	OutputLines = nil
+
+	if ok and not result then return false end
+
+	ShowDiagnosisWindow(table.concat(lines, "\n"))
+	return true
+end
+
+-- /tptp diagnose [window] [code | all | <key of a check>]: without option, the nameplate diagnosis with a summary of all
+-- checks; all adds the details of all checks; the key of a check shows only its details; code shows the diagnosis code.
+-- With window (before or after the other option), the output is shown in a window to copy it instead of in the chat.
+Debug.Diagnose = function(option, second_option)
+	option = option and option:lower()
+	second_option = second_option and second_option:lower()
+
+	local show_window = option == "window" or second_option == "window"
+	if option == "window" then
+		option = second_option
+	end
+
+	if option == "code" then
+		ShowDiagnosisCode() -- always shown in a dialog
+		return
+	end
+
+	local option_is_known
+	if show_window then
+		option_is_known = PrintDiagnosisToWindow(option)
+	else
+		option_is_known = PrintDiagnosis(option)
+	end
+	if not option_is_known then
 		PrintDiagnoseUsage()
 	end
 end

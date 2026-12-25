@@ -16,8 +16,14 @@ in released versions (not only with `Addon.DEBUG`), its output is plain English 
 | `/tptp diagnose code` | Everything as one compressed line in a dialog to copy (see "Diagnosis code") |
 | `/tptp diagnose all` | Like `/tptp diagnose`, plus the details of all checks |
 | `/tptp diagnose <check>` | Version and the details of one check: `errors`, `env`, `plates`, `widgets`, `cvars`, `threat`, `profile`, `settings`, `perf` |
+| `/tptp diagnose window [all \| <check>]` | Same output as without `window`, but in a window to copy it instead of in the chat |
 
 Any other argument prints the usage.
+
+The window (`ShowDiagnosisWindow`) allows selecting text with the mouse to copy it; the text cannot be changed. All
+output functions of the diagnosis use `PrintLine`/`PrintWarning`, which write to the chat or, while `OutputLines` is
+set, collect the lines for the window (without color codes, warnings start with `WARNING:`).
+Do not call `Addon.Logging` directly in the diagnosis, or the line is missing in the window.
 
 ## How it works
 

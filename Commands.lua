@@ -73,6 +73,7 @@ local function PrintHelp()
 	Addon.Logging.Print(L["  diagnose                Prints basic information for bug reports"])
 	Addon.Logging.Print(L["  diagnose code           Shows basic information for bug reports as a short code to copy"])
 	Addon.Logging.Print(L["  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"])
+	Addon.Logging.Print(L["  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"])
 	Addon.Logging.Print(L["  help                    Prints this help message"])
 	Addon.Logging.Print(L["  <no option>             Displays options dialog"])
 	Addon.Logging.Print(L["Additional chat commands:"])
@@ -282,7 +283,7 @@ function TidyPlatesThreat:ChatCommand(input)
 	elseif command == "help" then
 		PrintHelp()
 	elseif command == "diagnose" then
-		Addon.Debug.Diagnose(cmd_list[2])
+		Addon.Debug.Diagnose(cmd_list[2], cmd_list[3])
 	elseif command == "legacy-custom-styles" then
 		Addon.RestoreLegacyCustomNameplates()
 	elseif command == "profile" then
