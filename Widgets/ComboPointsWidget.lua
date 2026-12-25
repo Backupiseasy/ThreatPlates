@@ -986,25 +986,31 @@ end
 
 function Widget:IsEnabled()
   local db = Addon.db.profile.ComboPoints
-  local enabled = db.ON or db.ShowInHeadlineView
+
+  if not (db.ON or db.ShowInHeadlineView) then
+    -- Must be done here, not in OnDisable: OnDisable is not called if the widget is already disabled because the
+    -- current spec does not support combo points.
+    self:UnsubscribeEvent("ACTIVE_TALENT_GROUP_CHANGED")
+    self:UnsubscribeEvent("TRAIT_CONFIG_UPDATED")
+    return false
+  end
 
   -- ACTIVE_TALENT_GROUP_CHANGED: WotLK - Patch 3.2.0 (2009-08-04): Added.
   -- Other possibility for Classic: PLAYER_TALENT_UPDATE, CHARACTER_POINTS_CHANGED
   -- No need to use it for Classic, as GetSpecialization is not available there and CPs don't change between first 
   -- and second spec.
-  if enabled then
-    -- Register ACTIVE_TALENT_GROUP_CHANGED here otherwise it won't be registered when an spec is active that does not have combo points.
-    -- If you then switch to a spec with talent points, the widget won't be enabled.
-    -- ACTIVE_TALENT_GROUP_CHANGED requires dual spec which was added with Wrath
-    -- TRAIT_CONFIG_UPDATED is only required for detecting enabling/disabling Rogue talent Supercharger
-    self:SubscribeEvent("ACTIVE_TALENT_GROUP_CHANGED", Addon.ExpansionIsAtLeastMists)  -- Added in patch 3.2.0 / 1.14.4
-    self:SubscribeEvent("TRAIT_CONFIG_UPDATED", Addon.ExpansionIsAtLeastMists) -- Added in patch 10.0.0 / 1.14.4
-  end
+  -- Register ACTIVE_TALENT_GROUP_CHANGED here otherwise it won't be registered when an spec is active that does not have combo points.
+  -- If you then switch to a spec with talent points, the widget won't be enabled.
+  -- ACTIVE_TALENT_GROUP_CHANGED requires dual spec which was added with Wrath
+  -- TRAIT_CONFIG_UPDATED is only required for detecting enabling/disabling Rogue talent Supercharger
+  self:SubscribeEvent("ACTIVE_TALENT_GROUP_CHANGED", Addon.ExpansionIsAtLeastMists)  -- Added in patch 3.2.0 / 1.14.4
+  self:SubscribeEvent("TRAIT_CONFIG_UPDATED", Addon.ExpansionIsAtLeastMists) -- Added in patch 10.0.0 / 1.14.4
 
   -- TODO: Better write a dedicated function to test if the player/spec used combo points and move DetermineUnitPower to OnEnable
-  self:DetermineUnitPower() -- must be done here, not in the if-part, so that PowerType is set to nil correctly (?)
+  -- Sets PowerType to nil if the current spec does not support combo points
+  self:DetermineUnitPower()
 
-  return self.PowerType ~= nil and enabled
+  return self.PowerType ~= nil
 end
 
 -- EVENTS:
@@ -1063,11 +1069,8 @@ function Widget:OnDisable()
   self:UnsubscribeEvent("RUNE_POWER_UPDATE")
   self:UnsubscribeEvent("RUNE_TYPE_UPDATE")
 
-  -- Disable ACTIVE_TALENT_GROUP_CHANGED only if the widget is completely disabled, not if just the
-  -- curent spec does not support combo points
-  if not self.db.ON and not self.db.ShowInHeadlineView then
-    self:UnsubscribeEvent("ACTIVE_TALENT_GROUP_CHANGED")
-  end
+  -- ACTIVE_TALENT_GROUP_CHANGED and TRAIT_CONFIG_UPDATED are unsubscribed in IsEnabled, but only if the widget is
+  -- completely disabled, not if just the current spec does not support combo points
 
   HideWidgetFrame(WidgetFrame)
 end
