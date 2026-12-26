@@ -1195,3 +1195,11 @@ L["You can access the "] = "你可以进入"
 L["You cannot delete General Settings, only custom nameplates entries."] = "你不能删除常规设置，只能删除自定义血条。"
 L["You currently have two nameplate addons enabled: |cff89F559Threat Plates|r and |cff89F559%s|r. Please disable one of these, otherwise two overlapping nameplates will be shown for units."] = "目前启用了两个血条插件: |cff89F559Threat Plates|r和|cff89F559%s|r。请停用其中一个血条插件，否则会重复出现两个叠在一起的血条。"
 L["Your version of LibDogTag-Unit-3.0 does not support nameplates. You need to install at least v90000.3 of LibDogTag-Unit-3.0."] = "你所使用的 LibDogTag-Unit-3.0 版本不支持血条，请安装  v90000.3 或更新的版本。"
+--[[Translation missing --]]
+L["  diagnose                Prints basic information for bug reports"] = "  diagnose                Prints basic information for bug reports"
+--[[Translation missing --]]
+L["  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"] = "  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"
+--[[Translation missing --]]
+L["  diagnose code           Shows basic information for bug reports as a short code to copy"] = "  diagnose code           Shows basic information for bug reports as a short code to copy"
+--[[Translation missing --]]
+L["  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"] = "  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"
