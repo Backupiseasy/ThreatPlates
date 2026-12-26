@@ -104,9 +104,9 @@ local IGNORED_UNITS = {
 ---------------------------------------------------------------------------------------------------
 --local PlateOnUpdateQueue = {}
 
--- Meta-units that make a nameplate the (soft) target. Their references in PlatesByMetaUnit must also be
+-- Meta-units that make a nameplate the (soft) target or focus. Their references in PlatesByMetaUnit must also be
 -- kept up to date when nameplates are added or removed, not only on PLAYER_*_CHANGED events.
-local TARGET_META_UNITS = { "target", "softenemy", "softfriend", "softinteract" }
+local TARGET_META_UNITS = { "target", "focus", "softenemy", "softfriend", "softinteract" }
 -- Whether a (soft) target existed after the last PLAYER_*_CHANGED event for these meta-units (to fire
 -- TargetExistsChanged)
 local TargetUnitExisted = false
@@ -1237,7 +1237,8 @@ end
 
 -- A (soft) target's nameplate can be removed and added again while it stays the target. Without updating
 -- the references here, PlayerTargetChanged fires TargetLost for a stale (recycled) frame, and the
--- re-added nameplate keeps its target scale, transparency, and color.
+-- re-added nameplate keeps its target scale, transparency, and color. The same applies to the focus
+-- (PLAYER_FOCUS_CHANGED, FocusLost).
 local function UpdateTargetMetaUnitReferences(tp_frame, unitid)
   for i = 1, #TARGET_META_UNITS do
     local meta_unitid = TARGET_META_UNITS[i]
@@ -1938,8 +1939,11 @@ function Addon:PLAYER_FOCUS_CHANGED()
     end
   end
 
-  local tp_frame = Addon:GetThreatPlateForFocus()
-  if tp_frame then
+  -- Also update nameplates that are not active (Blizzard's nameplate is shown), as they can be activated later by a
+  -- settings change without a focus change. Nameplates ignored by Threat Plates have no unit data.
+  local plate = GetNamePlateForUnit("focus")
+  local tp_frame = plate and plate.TPFrame
+  if tp_frame and tp_frame.unit.unitid then
     PlatesByMetaUnit.focus = tp_frame
     tp_frame.unit.IsFocus = true
 

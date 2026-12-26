@@ -194,7 +194,7 @@ Central pub/sub for both real WoW events and internal TP events (`INTERNAL_EVENT
   (2026-10): with a friendly NPC targeted, toggling only `nameplateShowFriendlyNpcs` off and on moved the
   target from `NamePlate3` to `NamePlate10`; with that CVar off, the target has no nameplate at all while it
   stays targeted. (Toggling *all* nameplates instead kept the target's plate and frame.) Therefore
-  `UpdateTargetMetaUnitReferences` sets/clears the `target`/`soft*` entries of `PlatesByMetaUnit` in
+  `UpdateTargetMetaUnitReferences` sets/clears the `target`/`focus`/`soft*` entries of `PlatesByMetaUnit` in
   `HandlePlateUnitAdded` and `NAME_PLATE_UNIT_REMOVED`; otherwise `PlayerTargetChanged` sends `TargetLost` to a
   stale frame and the re-added plate keeps its target scale/alpha/color [Comment #8666]. Check which frame a
   unit uses with `/run local p=C_NamePlate.GetNamePlateForUnit("target") print(p and p:GetName())`.
