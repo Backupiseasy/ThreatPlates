@@ -854,25 +854,6 @@ local function EventHandlerEvoker(event, unitid, power_type)
   end
 end
 
-local function UpdateWidgetAfterTalentChange()
-  Widget:DetermineUnitPower()
-
-  -- Optimization, not really necessary
-  if not Widget.PowerType then return end
-
-  -- GetSpecialization: Mists - Patch 5.0.4 (2012-08-28): Replaced GetPrimaryTalentTree.
-  if Addon.ExpansionIsAtLeastMists then
-    ActiveSpec = GetSpecialization()
-    UpdateComboPointsFunctionForRogues()
-  end
-
-  -- Update the widget if it was already created (not true for immediately after Reload UI or if it was never enabled
-  -- in this since last Reload UI)
-  if WidgetFrame then
-    Widget:PLAYER_TARGET_CHANGED()
-  end
-end
-
 -- ACTIVE_TALENT_GROUP_CHANGED fires twice, so prevent that InitializeWidget is called twice (does not hurt,
 -- but is not necesary either
 -- For Rogues, the availability of spells is checked, but this information is not available when this event
