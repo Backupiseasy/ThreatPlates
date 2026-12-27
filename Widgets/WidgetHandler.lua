@@ -36,8 +36,10 @@ Addon.Widgets = WidgetHandler
 ---------------------------------------------------------------------------------------------------
 WidgetHandler.EventHandlerFrame = _G.CreateFrame("Frame", nil, WorldFrame)
 
-local function SubscribeEvent(widget, event, func)
-  EventServiceSubscribe(widget, event, func)
+-- register_for_current_expansion: optional, false if the widget does not need the event in the current WoW version,
+-- although the event exists there (see WOW_EVENTS in Compatibility.lua)
+local function SubscribeEvent(widget, event, func, register_for_current_expansion)
+  EventServiceSubscribe(widget, event, func, register_for_current_expansion)
 
   --  if not WidgetHandler.RegisteredEventsByWidget[event] then
 --    WidgetHandler.RegisteredEventsByWidget[event] = {}
@@ -47,8 +49,8 @@ local function SubscribeEvent(widget, event, func)
 --  WidgetHandler.EventHandlerFrame:RegisterEvent(event)
 end
 
-local function SubscribeUnitEvent(widget, event, unitid, func)
-  EventServiceSubscribeUnitEvent(widget, event, unitid, func)
+local function SubscribeUnitEvent(widget, event, unitid, func, register_for_current_expansion)
+  EventServiceSubscribeUnitEvent(widget, event, unitid, func, register_for_current_expansion)
 
   --  if not widget.EventHandlerFrame then
   WidgetHandler.EventHandlerFrame = _G.CreateFrame("Frame", nil, WorldFrame)
