@@ -845,6 +845,14 @@ local function EventHandler(event, unitid, power_type)
   end
 end
 
+-- RUNE_* events are no unit events, so the handler is called without the event name as first parameter. Don't use the
+-- payload (runeIndex), as it can be a secret value on Retail.
+local function EventHandlerDeathknight()
+  if WidgetFrame:IsShown() then
+    Widget:UpdateUnitResource(WidgetFrame)
+  end
+end
+
 local function EventHandlerEvoker(event, unitid, power_type)
   local widget_frame = WidgetFrame
   if widget_frame:IsShown() then
@@ -1031,8 +1039,8 @@ function Widget:OnEnable()
       self.ShowInShapeshiftForm = (GetShapeshiftFormID() == 1)
     elseif PlayerClass == "DEATHKNIGHT" then
       -- Never registered for Classic, as there is no Death Knight class
-      self:SubscribeEvent("RUNE_POWER_UPDATE", EventHandler)
-      self:SubscribeEvent("RUNE_TYPE_UPDATE", EventHandler)
+      self:SubscribeEvent("RUNE_POWER_UPDATE", EventHandlerDeathknight)
+      self:SubscribeEvent("RUNE_TYPE_UPDATE", EventHandlerDeathknight)
     end
   end
 
