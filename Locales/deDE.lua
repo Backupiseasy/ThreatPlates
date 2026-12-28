@@ -738,7 +738,7 @@ L["Show Icon for Rares & Elites"] = "Elite- & Rare-Symbol anzeigen"
 L["Show icon for soft interact game objects (interactable objects you cannot normally target)."] = "Symbol für Spielobjekte (interaktive Objekte, die man normalerweise nicht anvisieren kann) bei Zielerfassung für Aktionen anzeigen."
 L["Show in Headline View"] = "Im Headline-View anzeigen"
 L["Show in Healthbar View"] = "Im Healthbar-View anzeigen"
-L["Show interact icons even when there is other visual indicators, such as quest or loot effects."] = "Interaktionssymbole anzeigen, auch wenn es andere visuelle Indikatoren gibt, wie z.B. Quest- oder Beuteeffekte."
+L["Show interact icons even when there is other visual indicators, such as quest or loot effects."] = "Interaktionssymbole anzeigen, auch wenn es andere visuelle Indikatoren gibt, wie z. B. Quest- oder Beuteeffekte."
 L["Show Level Text"] = "Stufentext anzeigen"
 L["Show Mouseover"] = "Mouseover anzeigen"
 L["Show Name Text"] = "Namenstext anzeigen"
@@ -759,7 +759,7 @@ L["Show the player's threat percentage (scaled or raw) or threat delta to the se
 L["Show threat feedback based on unit type or status or environmental conditions."] = "Bedrohungsfeedback basierend auf Einheitentyp, Status oder Umgebungssituation anzeigen"
 L["Show time left on auras that have a duration."] = "Zeige die verbleibende Zeit auf Auren an, die eine Dauer haben."
 L["Show unlimited buffs in combat."] = "Buffs mit unbegrenzter Dauer im Kampf anzeigen."
-L["Show unlimited buffs in instances (e.g., dungeons or raids)."] = "Buffs mit unbegrenzter Dauer in Instanzen (z.B. Dungeons oder Raids) anzeigen."
+L["Show unlimited buffs in instances (e.g., dungeons or raids)."] = "Buffs mit unbegrenzter Dauer in Instanzen (z. B. Dungeons oder Raids) anzeigen."
 L["Show unlimited buffs on bosses and rares."] = "Buffs mit unbegrenzter Dauer bei Boss- oder Rare-Mobs anzeigen."
 L["Shows a border around the castbar of nameplates (requires /reload)."] = "Zeigt einen Rand um die Zauberleiste von Namensplaketten an (erfordert /reload)."
 L["Shows a faction icon next to the nameplate of players."] = "Zeigt ein Fraktionssymbol neben der Namensplakette von Spielern an."
@@ -1034,11 +1034,11 @@ L["You can access the "] = "Die Einstellungen können für "
 L["You cannot delete General Settings, only custom nameplates entries."] = "Du kannst die allgemeinen Einstellungen nicht löschen, nur Einträge für benutzerdefinierte Namensplaketten."
 L["You currently have two nameplate addons enabled: |cff89F559Threat Plates|r and |cff89F559%s|r. Please disable one of these, otherwise two overlapping nameplates will be shown for units."] = "Du hast aktuell zwei Nameplate-Addons aktiviert: |cff89F559Threat Plates|r und |cff89F559%s|r. Bitte deaktiviere eines dieser beiden Addons, da ansonsten zwei überlappende Namensplaketten bei Einheiten angezeigt werden."
 L["Your version of LibDogTag-Unit-3.0 does not support nameplates. You need to install at least v90000.3 of LibDogTag-Unit-3.0."] = "Die installierte Version von LibDogTag-Unit-3.0 unterstützt keine Namensplaketten. Du musst zumindest v90000.3 von LibDogTag-Unit-3.0 installieren."
---[[Translation missing --]]
-L["  diagnose                Prints basic information for bug reports"] = "  diagnose                Prints basic information for bug reports"
---[[Translation missing --]]
-L["  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"] = "  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"
---[[Translation missing --]]
-L["  diagnose code           Shows basic information for bug reports as a short code to copy"] = "  diagnose code           Shows basic information for bug reports as a short code to copy"
---[[Translation missing --]]
-L["  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"] = "  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"
+--[[Machine translation --]]
+L["  diagnose                Prints basic information for bug reports"] = "  diagnose                Zeigt grundlegende Informationen für Fehlerberichte an"
+--[[Machine translation --]]
+L["  diagnose <check>        Prints the details of a check (errors, env, plates, widgets, cvars, threat, profile, settings, perf) or of all checks (all)"] = "  diagnose <check>        Zeigt die Details einer Prüfung (errors, env, plates, widgets, cvars, threat, profile, settings, perf) oder aller Prüfungen (all) an"
+--[[Machine translation --]]
+L["  diagnose code           Shows basic information for bug reports as a short code to copy"] = "  diagnose code           Zeigt grundlegende Informationen für Fehlerberichte als kurzen Code zum Kopieren an"
+--[[Machine translation --]]
+L["  diagnose window         Shows the output in a window to copy it instead of in the chat, can be combined with a check or all (e.g., diagnose window all)"] = "  diagnose window         Zeigt die Ausgabe zum Kopieren in einem Fenster statt im Chat an, kann mit einer Prüfung oder all kombiniert werden (z. B. diagnose window all)"
