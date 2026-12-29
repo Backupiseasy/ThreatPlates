@@ -132,6 +132,7 @@ local TEXTURE_INFO = {
         [1] = { Atlas = "DK-Blood-Rune-Ready" },
         [2] = { Atlas = "DK-Frost-Rune-Ready" },
         [3] = { Atlas = "DK-Unholy-Rune-Ready" },
+        [5] = { Atlas = "DK-Blood-Rune-Ready" }, -- No specialization (e.g., new Death Knights)
         RuneType = {
           [RUNETYPE_BLOOD] = "Interface\\PlayerFrame\\UI-PlayerFrame-Deathknight-Blood",
           [RUNETYPE_FROST] = "Interface\\PlayerFrame\\UI-PlayerFrame-Deathknight-Frost",
@@ -143,6 +144,7 @@ local TEXTURE_INFO = {
         [1] = { Atlas = "DK-Blood-Rune-Ready", Desaturation = 1, Alpha = 0.9 },
         [2] = { Atlas = "DK-Frost-Rune-Ready", Desaturation = 1, Alpha = 0.9 },
         [3] = { Atlas = "DK-Unholy-Rune-Ready", Desaturation = 1, Alpha = 0.9 },
+        [5] = { Atlas = "DK-Blood-Rune-Ready", Desaturation = 1, Alpha = 0.9 }, -- No specialization
         RuneType = {
           [RUNETYPE_BLOOD] = "Interface\\PlayerFrame\\UI-PlayerFrame-Deathknight-Blood",
           [RUNETYPE_FROST] = "Interface\\PlayerFrame\\UI-PlayerFrame-Deathknight-Frost",
@@ -214,6 +216,7 @@ local DEATHKNIGHT_COLORS = {
     [1] = RGB(196, 30, 58),
     [2] = RGB(0, 102, 178),
     [3] = RGB(76, 204, 25),
+    [5] = RGB(196, 30, 58), -- No specialization
   },
   -- ByRuneType = {
   --   [1] = RGB(255, 0, 0),
@@ -231,7 +234,9 @@ Widget.Colors = {
 Widget.ShowInShapeshiftForm = true
 
 local WidgetFrame
--- WoW Clasic only knows one spec, so set default to 1 which is never changed as ACTIVE_TALENT_GROUP_CHANGED is never fired
+-- Set from Mists on (GetSpecialization) in IsEnabled, UpdateSettings and ACTIVE_TALENT_GROUP_CHANGED, not used before
+-- Mists. After login, GetSpecialization returns 1 while the addon is loading, the correct spec is only available with
+-- ACTIVE_TALENT_GROUP_CHANGED. That event does not fire after reloading the UI, but the spec is correct then.
 local ActiveSpec = 1
 local RuneCooldowns = { 0, 0, 0, 0, 0, 0 }
 
@@ -1000,7 +1005,7 @@ function Widget:IsEnabled()
   self:DetermineUnitPower()
 
   -- UpdateSettings is not called if the current spec does not support combo points, so remember the spec here. Otherwise,
-  -- ACTIVE_TALENT_GROUP_CHANGED does not detect a switch to the first spec after login (ActiveSpec is initialized with 1).
+  -- ACTIVE_TALENT_GROUP_CHANGED does not detect a switch to the first spec after reloading the UI (ActiveSpec is initialized with 1).
   if not self.PowerType and Addon.ExpansionIsAtLeastMists then
     ActiveSpec = GetSpecialization()
   end
