@@ -10938,6 +10938,22 @@ local function CreateOptionsTable()
               order = 90,
               args = {
                 Enable = GetEnableEntryTheme(L["Show Level Text"], L["This option allows you to control whether a unit's level is hidden or shown on nameplates."], "level"),
+                Visibility = {
+                  name = L["Visibility"],
+                  order = 7,
+                  type = "group",
+                  inline = true,
+                  args = {
+                    HideAtMaxLevel = {
+                      name = L["Hide for Players at Maximum Level"],
+                      order = 1,
+                      type = "toggle",
+                      width = "double",
+                      desc = L["Hide the level of players and their pets, guardians, and totems if both they and you are at maximum level."],
+                      arg = { "settings", "level", "HideAtMaxLevel" },
+                    },
+                  },
+                },
                 Font = GetFontEntryTheme(10, "level"),
                 Placement = {
                   name = L["Placement"],
