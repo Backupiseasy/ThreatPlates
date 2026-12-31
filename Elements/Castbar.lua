@@ -17,6 +17,8 @@ local UnitIsUnitTP = Addon.UnitIsUnit
 
 -- ThreatPlates APIs
 local FontSetFont, FontSetJustify, FontUpdateText, FontUpdateTextSize = Addon.Font.SetFont, Addon.Font.SetJustify, Addon.Font.UpdateText, Addon.Font.UpdateTextSize
+local PixelRoundingSetBar, PixelRoundingSetBorder = Addon.PixelRounding.SetBar, Addon.PixelRounding.SetBorder
+local PixelRoundingSetTextPoint, PixelRoundingAnchorBarTextTo = Addon.PixelRounding.SetTextPoint, Addon.PixelRounding.AnchorBarTextTo
 local SubscribeEvent = Addon.EventService.Subscribe
 local BackdropTemplate = Addon.BackdropTemplate
 local L = Addon.L
@@ -347,8 +349,7 @@ function Element.UpdateStyle(tp_frame, style)
   local castborder_style = style.castborder
 
   castbar:ClearAllPoints()
-  castbar:SetSize(castbar_style.width, castbar_style.height)
-  castbar:SetPoint(castbar_style.anchor, tp_frame, castbar_style.anchor, castbar_style.x + target_offset_x, castbar_style.y + target_offset_y)
+  PixelRoundingSetBar(tp_frame, castbar, castbar_style.width, castbar_style.height, castbar_style.anchor, castbar_style.x + target_offset_x, castbar_style.y + target_offset_y)
   castbar:SetStatusBarTexture(castbar_style.texture)
 
   local background = castbar.Background
@@ -365,14 +366,12 @@ function Element.UpdateStyle(tp_frame, style)
   })
   border:SetBackdropBorderColor(0, 0, 0, 1)
   border:ClearAllPoints()
-  border:SetPoint("TOPLEFT", castbar, "TOPLEFT", - offset, offset)
-  border:SetPoint("BOTTOMRIGHT", castbar, "BOTTOMRIGHT", offset, - offset)
+  PixelRoundingSetBorder(tp_frame, border, castbar, offset, castborder_style.edgesize)
   border:SetShown(castborder_style.show)
 
-  border = castbar.InterruptBorder
-  border:ClearAllPoints()
-  border:SetPoint("TOPLEFT", castbar, "TOPLEFT", - offset - 1, offset + 1)
-  border:SetPoint("BOTTOMRIGHT", castbar, "BOTTOMRIGHT", offset + 1, - offset - 1)
+  -- The interrupt border surrounds the castbar's border
+  castbar.InterruptBorder:ClearAllPoints()
+  PixelRoundingSetBorder(tp_frame, castbar.InterruptBorder, border, INTERRUPT_BORDER_BACKDROP.edgeSize, INTERRUPT_BORDER_BACKDROP.edgeSize)
 
   -- Set castbar color here otherwise it may be shown sometimes with non-initialized backdrop color (white)
   SetCastbarColor(castbar, unit)
@@ -390,7 +389,8 @@ function Element.UpdateStyle(tp_frame, style)
 
   spell_text:ClearAllPoints()
   spell_text:SetSize(spell_text_style.width, spell_text_style.height)
-  spell_text:SetPoint(spell_text_style.anchor, castbar, spell_text_style.anchor, db.SpellNameText.HorizontalOffset, db.SpellNameText.VerticalOffset)
+  PixelRoundingSetTextPoint(tp_frame, spell_text, spell_text_style.anchor, castbar, spell_text_style.anchor, db.SpellNameText.HorizontalOffset, db.SpellNameText.VerticalOffset,
+    spell_text_style.width, spell_text_style.height, spell_text_style.size)
 
   -- Show/Hide for the castbar and SpellText is decided exclusively by castbar:UpdateVisibility -
   -- don't set shown state here, a style update can happen mid-interrupt-hold from any unrelated
@@ -411,7 +411,8 @@ function Element.UpdateStyle(tp_frame, style)
 
     cast_time:ClearAllPoints()
     cast_time:SetSize(castbar_style.width, castbar_style.height)
-    cast_time:SetPoint("CENTER", castbar, "CENTER", db.CastTimeText.HorizontalOffset, db.CastTimeText.VerticalOffset)
+    PixelRoundingSetTextPoint(tp_frame, cast_time, "CENTER", castbar, "CENTER", db.CastTimeText.HorizontalOffset, db.CastTimeText.VerticalOffset,
+      castbar_style.width, castbar_style.height, spell_text_style.size)
 
     cast_time:Show()
   else
@@ -420,6 +421,7 @@ function Element.UpdateStyle(tp_frame, style)
 
   FontUpdateText(castbar, castbar.CastTarget, db.CastTarget)
   FontUpdateTextSize(castbar, castbar.CastTarget, db.CastTarget)
+  PixelRoundingAnchorBarTextTo(db.CastTarget, tp_frame, castbar.CastTarget, castbar, castbar_style.width, castbar_style.height)
 
   castbar.CastTarget:SetShown(db.CastTarget.Show)
 
@@ -448,7 +450,7 @@ local function TargetUpdate(tp_frame)
   end
 
   castbar:ClearAllPoints()
-  castbar:SetPoint(castbar_style.anchor, tp_frame, castbar_style.anchor, castbar_style.x + target_offset_x, castbar_style.y + target_offset_y)
+  PixelRoundingSetBar(tp_frame, castbar, castbar_style.width, castbar_style.height, castbar_style.anchor, castbar_style.x + target_offset_x, castbar_style.y + target_offset_y)
 end
 
 SubscribeEvent(Element, "TargetGained", TargetUpdate)

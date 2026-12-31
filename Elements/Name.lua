@@ -16,6 +16,7 @@ local string_sub  = Addon.LibUTF8.utf8sub
 -- ThreatPlates APIs
 local SubscribeEvent = Addon.EventService.Subscribe
 local FontSetInitialFont, FontUpdateText = Addon.Font.SetInitialFont, Addon.Font.UpdateText
+local PixelRoundingAnchorTextTo = Addon.PixelRounding.AnchorTextTo
 local TransliterateCyrillicLetters = Addon.Localization.TransliterateCyrillicLetters
 local SplitByWhitespace = Addon.SplitByWhitespace
 local TextCache = Addon.Cache.Texts
@@ -111,6 +112,7 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
 
   name_text:SetSize(db.Font.Width, db.Font.Height)
   FontUpdateText(tp_frame, name_text, db)
+  PixelRoundingAnchorTextTo(db, tp_frame, name_text, tp_frame, db.Font.Width, db.Font.Height)
 
   name_text:Show()
 end

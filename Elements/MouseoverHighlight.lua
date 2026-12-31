@@ -12,6 +12,7 @@ local ADDON_NAME, Addon = ...
 -- ThreatPlates APIs
 local UnitIsUnitTP = Addon.UnitIsUnit
 local BackdropTemplate = Addon.BackdropTemplate
+local PixelRoundingSetBorder = Addon.PixelRounding.SetBorder
 local SubscribeEvent = Addon.EventService.Subscribe
 
 local _G =_G
@@ -52,8 +53,6 @@ function Element.PlateCreated(tp_frame)
   local healthbar = tp_frame.visual.Healthbar
   healthbar.Highlight = _G.CreateFrame("Frame", nil, healthbar, BackdropTemplate)
   healthbar.Highlight:SetFrameLevel(healthbar:GetFrameLevel())
-  healthbar.Highlight:SetPoint("TOPLEFT", healthbar, "TOPLEFT", - OFFSET_HIGHLIGHT, OFFSET_HIGHLIGHT)
-  healthbar.Highlight:SetPoint("BOTTOMRIGHT", healthbar, "BOTTOMRIGHT", OFFSET_HIGHLIGHT, - OFFSET_HIGHLIGHT)
   healthbar.Highlight:SetBackdrop(BACKDROP)
   healthbar.Highlight:SetBackdropBorderColor(1, 1, 1, 1)
 
@@ -96,6 +95,7 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
     if style.healthbar.show then
       healthbar.MouseoverHighlight = healthbar.Highlight
       healthbar.NameHighlight:Hide()
+      PixelRoundingSetBorder(tp_frame, healthbar.Highlight, healthbar, OFFSET_HIGHLIGHT, BACKDROP.edgeSize)
     else
       healthbar.MouseoverHighlight = healthbar.NameHighlight
       healthbar.Highlight:Hide()

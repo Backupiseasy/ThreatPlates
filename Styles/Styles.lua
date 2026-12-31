@@ -19,6 +19,7 @@ local GetSpellInfo = Addon.GetSpellInfo
 
 -- ThreatPlates APIs
 local ElementsUpdateStyle = Addon.Elements.UpdateStyle
+local PixelRoundingSetPlateSize = Addon.PixelRounding.SetPlateSize
 local TOTEMS = Addon.TOTEMS
 local GetUnitVisibility = Addon.GetUnitVisibility
 local IsSecretValueTP = Addon.IsSecretValue
@@ -471,14 +472,15 @@ local NAMEPLATE_MODE_BY_THEME = {
 }
 
 local function UpdateNameplateStyle(tp_frame, style)
-  -- # Nameplate Hierarchy, Anchoring, and Scaling
-  local style_healthbar = style.healthbar[tp_frame.unit.reaction]
-  tp_frame:SetSize(style_healthbar.width, style_healthbar.height)
-
   -- The following modules use the unit style, so it must be initialized before Module:PlateUnitAdded is called
   ColorModule.UpdateStyle(tp_frame)
   TransparencyModule.UpdateStyle(tp_frame)
   ScalingModule.UpdateStyle(tp_frame)
+
+  -- # Nameplate Hierarchy, Anchoring, and Scaling
+  -- The size is rounded to whole pixels, so the scale must be set before
+  local style_healthbar = style.healthbar[tp_frame.unit.reaction]
+  PixelRoundingSetPlateSize(tp_frame, style_healthbar.width, style_healthbar.height)
 
   ElementsUpdateStyle(tp_frame, style)
   Widgets:OnUnitAdded(tp_frame, tp_frame.unit)

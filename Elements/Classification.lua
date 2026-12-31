@@ -14,17 +14,18 @@ local CreateFrame = CreateFrame
 
 -- ThreatPlates APIs
 local BackdropTemplate = Addon.BackdropTemplate
+local PixelRoundingSetBorder = Addon.PixelRounding.SetBorder
 
 local ELITE_BACKDROP = {
   TP_EliteBorder_Default = {
     edgeFile = Addon.PATH_ARTWORK .. "TP_WhiteSquare",
     edgeSize = 1.5,
-    offset = 1.8,
+    offset = 1.5,
   },
   TP_EliteBorder_Thin = {
     edgeFile = Addon.PATH_ARTWORK .. "TP_WhiteSquare",
     edgeSize = 0.9,
-    offset = 1.1,
+    offset = 0.9,
   }
 }
 
@@ -109,14 +110,12 @@ function Element.UpdateStyle(tp_frame, style)
   local elite_border, border_style = visual.EliteBorder, style.eliteborder
   if (unit.isRare or unit.isElite) and border_style.show then
     local backdrop = ELITE_BACKDROP[border_style.texture]
-    local healthbar = visual.Healthbar
-    elite_border:SetPoint("TOPLEFT", healthbar, "TOPLEFT", - backdrop.offset, backdrop.offset)
-    elite_border:SetPoint("BOTTOMRIGHT", healthbar, "BOTTOMRIGHT", backdrop.offset, - backdrop.offset)
     elite_border:SetBackdrop({
       edgeFile = backdrop.edgeFile,
       edgeSize = backdrop.edgeSize,
       --insets = { left = 0, right = 0, top = 0, bottom = 0 }
     })
+    PixelRoundingSetBorder(tp_frame, elite_border, visual.Healthbar, backdrop.offset, backdrop.edgeSize)
     elite_border:Show()
   else
     elite_border:Hide()

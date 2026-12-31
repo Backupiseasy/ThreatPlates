@@ -14,6 +14,7 @@ local pairs, next, floor, abs = pairs, next, floor, abs
 local UIParent = UIParent
 
 -- ThreatPlates APIs
+local PixelRoundingUpdateScale = Addon.PixelRounding.UpdateScale
 
 ---------------------------------------------------------------------------------------------------
 -- Module Setup
@@ -38,19 +39,7 @@ local Settings
 
 local function SetPlateScale(frame, scale)
   frame:SetScale(scale) -- poor man's scale ...
-
-  --local style = frame.style.healthbar
-  --local width, height = style.width, style.height
-  --
-  --frame:SetSize(floor(width * scale), floor(height * scale))
-  --
-  --local bar = frame.visual.Healthbar
-  --bar:SetSize(floor(width * scale), floor(height * scale))
-
-  --local bar = frame.visual.Castbar
-  --width = floor(width * scale)
-  --height = floor(height * scale)
-  --bar:SetSize(floor(width * scale), floor(height * scale)
+  PixelRoundingUpdateScale(frame)
 end
 
 local AnimationFrame = CreateFrame("Frame", "ThreatPlatesAnimation", UIParent)
