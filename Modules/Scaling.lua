@@ -16,6 +16,7 @@ local SubscribeEvent = Addon.EventService.Subscribe
 local Style = Addon.Style
 local AnimationScalePlate, AnimationStopScale = Addon.Animation.ScalePlate, Addon.Animation.StopScale
 --local AnimationHidePlate = Addon.Animation.HidePlate
+local PixelRoundingUpdateScale = Addon.PixelRounding.UpdateScale
 local MathClamp = Addon.Clamp
 
 ---------------------------------------------------------------------------------------------------
@@ -196,6 +197,7 @@ end
 
 local function ScalePlateWithoutAnimation(frame, scale)
 	frame:SetScale(scale)
+	PixelRoundingUpdateScale(frame)
 end
 
 function ScalingModule.UpdateStyle(tp_frame)

@@ -7049,6 +7049,23 @@ local function CreateAppearanceTab()
             desc = L["Which frame strata the nameplate will be placed in."],
             arg = { "Appearance", "FrameStrata" }
           },
+          Spacer1 = GetSpacerEntry(30),
+          BorderThickness = {
+            name = L["Border Thickness"],
+            type = "range",
+            order = 40,
+            min = 1, max = 10, step = 1,
+            disabled = function() return not db.Appearance.CustomBorderThickness end,
+            arg = { "Appearance", "BorderThickness" }
+          },
+          CustomBorderThickness = {
+            name = L["Custom Border Thickness"],
+            type = "toggle",
+            order = 50,
+            width = "double",
+            desc = L["Use the same thickness (in pixels) for all borders around the healthbar and the castbar."],
+            arg = { "Appearance", "CustomBorderThickness" }
+          },
         },
       },      
       Icons = {

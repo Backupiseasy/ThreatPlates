@@ -19,6 +19,7 @@ local UnitIsUnitTP = Addon.UnitIsUnit
 
 -- ThreatPlates APIs
 local BackdropTemplate = Addon.BackdropTemplate
+local PixelRoundingSetBorder, PixelRoundingSetGlow = Addon.PixelRounding.SetBorder, Addon.PixelRounding.SetGlow
 local MathClamp = Addon.Clamp
 local MODE_FOR_STYLE, AnchorFrameTo = Addon.MODE_FOR_STYLE, Addon.AnchorFrameTo
 local CVars = Addon.CVars
@@ -43,6 +44,7 @@ local BACKDROP = {
     edgeFile = Addon.PATH_ARTWORK .. "TP_Threat",
     edgeSize = 10,
     offset = 5,
+    isGlow = true,
   },
   glow = {
     bgFile = Addon.PATH_ARTWORK .. "TP_WhiteSquare",
@@ -50,6 +52,7 @@ local BACKDROP = {
     edgeSize = 10,
     offset = 5,
     inset = 5,
+    isGlow = true,
   },
 }
 
@@ -153,8 +156,9 @@ local  function UpdateBorderTexture(db, widget_frame, texture_frame)
     insets = { left = inset, right = inset, top = inset, bottom = inset }
   })
 
-  texture_frame:SetPoint("TOPLEFT", widget_frame, "TOPLEFT", - offset, offset)
-  texture_frame:SetPoint("BOTTOMRIGHT", widget_frame, "BOTTOMRIGHT", offset, - offset)
+  -- Used by UpdateBorderPosition, as the position depends on the nameplate the highlight is shown on
+  texture_frame.Offset, texture_frame.EdgeSize = offset, edge_size
+  texture_frame.Inset = backdrop.bgFile and inset
 
   local r, g, b, a = GetHighlightColor(widget_frame)
   texture_frame:SetBackdropBorderColor(r, g, b, a)
@@ -163,6 +167,15 @@ local  function UpdateBorderTexture(db, widget_frame, texture_frame)
 
   texture_frame.LeftTexture:Hide()
   texture_frame.RightTexture:Hide()
+end
+
+local function UpdateBorderPosition(db, tp_frame, widget_frame)
+  local texture_frame = widget_frame.HealthbarMode
+  if BACKDROP[db.theme].isGlow then
+    PixelRoundingSetGlow(tp_frame, texture_frame, widget_frame, texture_frame.Offset, texture_frame.EdgeSize, texture_frame.Inset)
+  else
+    PixelRoundingSetBorder(tp_frame, texture_frame, widget_frame, texture_frame.Offset, texture_frame.EdgeSize)
+  end
 end
 
 local function UpdateSideTexture(db, widget_frame, texture_frame)
@@ -440,6 +453,7 @@ function Widget:UpdateTargetUnitHighlight(widget_frame, target_unitid, unit)
     widget_frame.NameModeTexture:Show()
   else
     if ShowBorder then
+      UpdateBorderPosition(Settings, widget_frame:GetParent(), widget_frame)
       healthbar_mode_frame:Show()
       healthbar_mode_frame.LeftTexture:Hide()
       healthbar_mode_frame.RightTexture:Hide()
@@ -616,6 +630,7 @@ function FocusWidget:OnFocusUnitAdded(tp_frame, unit)
       widget_frame.NameModeTexture:Show()
     else
       if FocusShowBorder then
+        UpdateBorderPosition(FocusSettings, tp_frame, widget_frame)
         healthbar_mode_frame:Show()
         healthbar_mode_frame.LeftTexture:Hide()
         healthbar_mode_frame.RightTexture:Hide()

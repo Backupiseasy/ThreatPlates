@@ -605,6 +605,8 @@ Addon.DEFAULT_SETTINGS = {
       NameplateSize = "BIG",
       UseMasque = false,
       UseBorderlessIcons = false,
+      CustomBorderThickness = false,
+      BorderThickness = 2,
     },
     Automation = {
       FriendlyUnits = "NONE",

@@ -1545,6 +1545,10 @@ function Addon:UIScaleChanged()
   if Addon.db.profile.Appearance.NameplateSize == "NORMAL" then
     self.UIScale = self.UIScale * UIParent:GetEffectiveScale()
   end
+
+  -- The client rounds font sizes to whole pixels. This (invisible) change avoids scales where a font size is exactly
+  -- between two pixels (e.g., 12 at 1440p), as the PixelRounding module must know in which direction it is rounded.
+  self.UIScale = self.UIScale * 1.0005
 end
 
 local ConfigModePlate
@@ -1609,6 +1613,7 @@ function Addon:UpdateSettings()
   Addon.Localization.UpdateSettings()
   Addon.Font.UpdateSettings()
   Addon.Icon.UpdateSettings()
+  Addon.PixelRounding.UpdateSettings()
   Addon.Threat.UpdateSettings()
   Addon.Transparency.UpdateSettings()
   Addon.Scaling.UpdateSettings()

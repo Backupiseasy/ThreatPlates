@@ -21,6 +21,7 @@ local CreateColor = CreateColor
 local SubscribeEvent, UnsubscribeEvent = Addon.EventService.Subscribe, Addon.EventService.Unsubscribe
 local RGB = Addon.RGB
 local FontSetInitialFont, FontUpdateText = Addon.Font.SetInitialFont, Addon.Font.UpdateText
+local PixelRoundingAnchorTextTo = Addon.PixelRounding.AnchorTextTo
 local TransliterateCyrillicLetters = Addon.Localization.TransliterateCyrillicLetters
 local L = Addon.L
 local GetColorByHealthDeficit = Addon.Color.GetColorByHealthDeficit
@@ -459,6 +460,7 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
 
   status_text:SetSize(db.Font.Width, db.Font.Height)
   FontUpdateText(tp_frame, status_text, db)
+  PixelRoundingAnchorTextTo(db, tp_frame, status_text, tp_frame, db.Font.Width, db.Font.Height, true)
 
   -- Healthbar and headline view have different status text settings, so the text itself (and a custom DogTag
   -- text) must be updated when the nameplate switches between them (e.g., when the unit is targeted)

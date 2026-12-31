@@ -15,6 +15,8 @@ local GetClassColor = C_ClassColor.GetClassColor
 
 -- ThreatPlates APIs
 local FontSetInitialFont, FontUpdateText, FontUpdateTextSize = Addon.Font.SetInitialFont, Addon.Font.UpdateText, Addon.Font.UpdateTextSize
+local PixelRoundingSetBar, PixelRoundingSetBarWidth = Addon.PixelRounding.SetBar, Addon.PixelRounding.SetBarWidth
+local PixelRoundingSetBorder, PixelRoundingAnchorBarTextTo = Addon.PixelRounding.SetBorder, Addon.PixelRounding.AnchorBarTextTo
 local SubscribeEvent, UnsubscribeEvent = Addon.EventService.Subscribe, Addon.EventService.Unsubscribe
 local BackdropTemplate = Addon.BackdropTemplate
 local TransliterateCyrillicLetters = Addon.Localization.TransliterateCyrillicLetters
@@ -534,11 +536,11 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
   end
 
   local healthborder_style = style.healthborder
+  local bar_width, bar_height = healthbar_style[tp_frame.unit.reaction].width, healthbar_style[tp_frame.unit.reaction].height
 
   healthbar:SetStatusBarTexture(healthbar_style.texture)
   healthbar:ClearAllPoints()
-  healthbar:SetSize(healthbar_style[tp_frame.unit.reaction].width, healthbar_style[tp_frame.unit.reaction].height)
-  healthbar:SetPoint(healthbar_style.anchor, tp_frame, healthbar_style.anchor, healthbar_style.x, healthbar_style.y)
+  PixelRoundingSetBar(tp_frame, healthbar, bar_width, bar_height, healthbar_style.anchor, healthbar_style.x, healthbar_style.y)
 
   local background = healthbar.Background
   background:SetTexture(Addon.LibSharedMedia:Fetch('statusbar', Settings.backdrop, true))
@@ -557,16 +559,14 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
     insets = { left = offset, right = offset, top = offset, bottom = offset },
   })
   border:ClearAllPoints()
-  border:SetPoint("TOPLEFT", healthbar, "TOPLEFT", - offset, offset)
-  border:SetPoint("BOTTOMRIGHT", healthbar, "BOTTOMRIGHT", offset, - offset)
+  PixelRoundingSetBorder(tp_frame, border, healthbar, offset, healthborder_style.edgesize)
   -- SetBackdrop resets the border color to white, so restore it right after
   ColorUpdate(tp_frame, tp_frame.HealthbarColor)
 
   if Addon.WOW_FEATURE_ABSORBS then
     local absorb_sb = healthbar.AbsorbStatusBar
-    local bar_width = healthbar_style[tp_frame.unit.reaction].width
     healthbar.TP_BarWidth = bar_width
-    absorb_sb:SetWidth(bar_width)
+    PixelRoundingSetBarWidth(tp_frame, absorb_sb, bar_width)
 
     local absorb_texture = Addon.LibSharedMedia:Fetch('statusbar', Settings.texture)
     absorb_sb:SetStatusBarTexture(absorb_texture, true, false)
@@ -596,6 +596,7 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
   local db_target_unit = Settings.TargetUnit
   FontUpdateText(healthbar, healthbar.TargetUnit, db_target_unit)
   FontUpdateTextSize(healthbar, healthbar.TargetUnit, db_target_unit)
+  PixelRoundingAnchorBarTextTo(db_target_unit, tp_frame, healthbar.TargetUnit, healthbar, bar_width, bar_height)
   healthbar.TargetUnit:SetShown(healthbar.TargetUnit:GetText() ~= nil and db_target_unit.Show)
 
   -- Absorbs are hidden for styles without healthbar (see UpdateAbsorbs), so they must be re-rendered when the

@@ -17,6 +17,7 @@ local RGB = Addon.RGB
 local SubscribeEvent = Addon.EventService.Subscribe
 local GetThreatColor = Addon.Color.GetThreatColor
 local BackdropTemplate = Addon.BackdropTemplate
+local PixelRoundingSetGlow = Addon.PixelRounding.SetGlow
 
 -- Global vars/functions that we don't upvalue since they might get hooked, or upgraded
 -- List them here for Mikk's FindGlobals script
@@ -70,8 +71,6 @@ function Element.PlateCreated(tp_frame)
   local element_frame = CreateFrame("Frame", nil, tp_frame, BackdropTemplate)
   element_frame:SetFrameLevel(tp_frame:GetFrameLevel())
 
-  element_frame:SetPoint("TOPLEFT", tp_frame, "TOPLEFT", - OFFSET_THREAT, OFFSET_THREAT)
-  element_frame:SetPoint("BOTTOMRIGHT", tp_frame, "BOTTOMRIGHT", OFFSET_THREAT, - OFFSET_THREAT)
   element_frame:SetBackdrop(BACKDROP)
 
   element_frame:SetBackdropBorderColor(0, 0, 0, 0) -- Transparent color as default
@@ -107,6 +106,7 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
   if plate_style == "None" then
     tp_frame.visual.ThreatGlow:Hide()
   else
+    PixelRoundingSetGlow(tp_frame, tp_frame.visual.ThreatGlow, tp_frame, OFFSET_THREAT, BACKDROP.edgeSize)
     Element.PlateUnitAdded(tp_frame)
   end
 end

@@ -210,6 +210,7 @@ Addon.Scaling = {}
 Addon.Font = {}
 Addon.Icon = {}
 Addon.Animation = {}
+Addon.PixelRounding = {}
 Addon.Localization = {}
 
 -- Internal API

@@ -14,6 +14,7 @@ local ADDON_NAME, Addon = ...
 -- ThreatPlates APIs
 local SubscribeEvent = Addon.EventService.Subscribe
 local FontSetJustify = Addon.Font.SetJustify
+local PixelRoundingSetTextPoint = Addon.PixelRounding.SetTextPoint
 
 ---------------------------------------------------------------------------------------------------
 -- Local variables
@@ -77,7 +78,7 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
 
   level_text:SetSize(style.width, style.height)
   level_text:ClearAllPoints()
-  level_text:SetPoint(style.anchor, tp_frame, style.anchor, style.x, style.y)
+  PixelRoundingSetTextPoint(tp_frame, level_text, style.anchor, tp_frame, style.anchor, style.x, style.y, style.width, style.height, style.size, true)
 
   level_text:Show()
 end

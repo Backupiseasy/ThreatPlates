@@ -22,6 +22,7 @@ local IsInGroup, IsInRaid, GetNumGroupMembers, GetNumSubgroupMembers = IsInGroup
 -- ThreatPlates APIs
 local UnitDetailedThreatSituationWrapper = Addon.UnitDetailedThreatSituationWrapper
 local FontSetInitialFont, FontUpdateText = Addon.Font.SetInitialFont, Addon.Font.UpdateText
+local PixelRoundingAnchorTextTo = Addon.PixelRounding.AnchorTextTo
 local ThreatShowFeedback = Addon.Threat.ShowFeedback
 local TransliterateCyrillicLetters = Addon.Localization.TransliterateCyrillicLetters
 local IsSecretValueTP = Addon.IsSecretValue
@@ -139,6 +140,12 @@ function Widget:OnUnitAdded(widget_frame, unit)
     widget_frame.RightTexture:SetTexCoord(0.75, 1, 0, 1)
     widget_frame.RightTexture:Show()
   end
+
+  local tp_frame = widget_frame:GetParent()
+  local height = tp_frame.style.healthbar[unit.reaction].height
+  widget_frame.Percentage:SetHeight(height)
+  -- The width of the text is not known, so horizontally it is only aligned to pixels if it is aligned to its anchor
+  PixelRoundingAnchorTextTo(Settings.ThreatPercentage, tp_frame, widget_frame.Percentage, tp_frame, 0, height, true)
 
   self:UpdateFrame(widget_frame, unit)
 end
@@ -363,7 +370,6 @@ function Widget:UpdateThreatValue(widget_frame, unit)
       widget_frame.Percentage:SetText(nil)
     end
 
-    widget_frame.Percentage:SetHeight(widget_frame:GetHeight())
     widget_frame.Percentage:Show()
   else
     widget_frame.Percentage:Hide()
