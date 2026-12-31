@@ -1982,6 +1982,7 @@ Addon.DEFAULT_SETTINGS = {
         shadow = true,
         flags = "",
         show = true,
+        HideAtMaxLevel = false,
       },
       eliteicon = {
         show = true,

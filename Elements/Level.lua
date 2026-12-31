@@ -10,20 +10,31 @@ local ADDON_NAME, Addon = ...
 -- Lua APIs
 
 -- WoW APIs
+local UnitEffectiveLevel, UnitPlayerControlled = UnitEffectiveLevel, UnitPlayerControlled
+local GetEffectiveMaxLevelForPlayer = GameRulesUtil.GetEffectiveMaxLevelForPlayer
 
 -- ThreatPlates APIs
 local SubscribeEvent = Addon.EventService.Subscribe
 local FontSetJustify = Addon.Font.SetJustify
 
 ---------------------------------------------------------------------------------------------------
--- Local variables
+-- Cached configuration settings
 ---------------------------------------------------------------------------------------------------
+local SettingsHideAtMaxLevel
 
 ---------------------------------------------------------------------------------------------------
 -- Element code
 ---------------------------------------------------------------------------------------------------
 
 local Element = Addon.Elements.NewElement("Level")
+
+local function IsHiddenAtMaxLevel(unit)
+  if not SettingsHideAtMaxLevel then return false end
+
+  local max_level = GetEffectiveMaxLevelForPlayer()
+  return unit.level == max_level and UnitEffectiveLevel("player") == max_level and
+    (unit.type == "PLAYER" or UnitPlayerControlled(unit.unitid))
+end
 
 -- Called in processing event: NAME_PLATE_CREATED
 function Element.PlateCreated(tp_frame)
@@ -39,7 +50,7 @@ function Element.PlateUnitAdded(tp_frame)
   local unit = tp_frame.unit
 
   local unit_level = unit.level
-  if unit_level < 0 then
+  if unit_level < 0 or IsHiddenAtMaxLevel(unit) then
     level_text:SetText("")
   else
     level_text:SetText((unit.isElite and "+" or "") .. unit.level)
@@ -82,7 +93,21 @@ function Element.UpdateStyle(tp_frame, style, plate_style)
   level_text:Show()
 end
 
+function Element.UpdateSettings()
+  SettingsHideAtMaxLevel = Addon.db.profile.settings.level.HideAtMaxLevel
+end
+
 local function UNIT_LEVEL(unitid)
+  -- When the player reaches the maximum level, the level of other units may have to be hidden
+  if unitid == "player" and SettingsHideAtMaxLevel then
+    for _, tp_frame in Addon:GetActiveThreatPlates() do
+      if tp_frame.PlateStyle ~= "None" then
+        Element.PlateUnitAdded(tp_frame)
+      end
+    end
+    return
+  end
+
   local tp_frame = Addon:GetThreatPlateForUnit(unitid)
   if tp_frame and tp_frame.PlateStyle ~= "None" then
     Element.PlateUnitAdded(tp_frame)
